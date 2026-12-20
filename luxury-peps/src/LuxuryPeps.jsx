@@ -271,7 +271,9 @@ const FONTS = (
       .lp-sh-tl, .lp-sh-tr { top: 8px; } .lp-sh-tl, .lp-sh-bl { left: 8px; } .lp-sh-tr, .lp-sh-br { right: 8px; } .lp-sh-bl, .lp-sh-br { bottom: 8px; }
       .lp-sh-badge { font-size: 9.5px; padding: 3px 7px; }
       .lp-sh-chip { font-size: 10.5px; padding: 3px 8px; }
-      .lp-sh-br { display: none; }
+      .lp-sh-chip { gap: 4px; }
+      .lp-sh-hide-sm { display: none; }
+      .lp-sh-dot { width: 6px; height: 6px; box-shadow: 0 0 0 2px rgba(63,191,127,0.18); }
       .lp-sh-body { padding: 12px 12px 14px; }
       .lp-sh-row { flex-direction: column; align-items: flex-start; gap: 2px; }
       .lp-sh-name { font-size: 15.5px; }
@@ -381,6 +383,7 @@ const BASE_PRODUCTS = [
   { id: "p03", no: "01", name: "GLP-1 SM", form: "Lyophilized Powder", purity: "99.8%", baseMg: 10, basePrice: 54.99, batchPrefix: "SMG-0741" },
   { id: "p04", no: "02", name: "GLP-2 TZ", form: "Lyophilized Powder", purity: "99.8%", baseMg: 10, basePrice: 44.99, batchPrefix: "TZP-0512", sizes: [{ mg: 10, price: 44.99 }, { mg: 20, price: 79.99 }] },
   { id: "p21", no: "03", name: "GLP-3 RT", form: "Lyophilized Powder", purity: "99.8%", baseMg: 10, basePrice: 59.99, batchPrefix: "RET-3318", sizes: [{ mg: 10, price: 59.99 }, { mg: 20, price: 98.99 }] },
+  { id: "p27", no: "27", name: "Bacteriostatic Water", form: "0.9% Benzyl Alcohol Solution", purity: "USP-Grade", baseMg: 10, basePrice: 9.99, batchPrefix: "BAC-3001", unit: "mL", container: "vial" },
   { id: "p01", no: "04", name: "BPC-157", form: "Lyophilized Powder", purity: "99.1%", baseMg: 10, basePrice: 44.99, batchPrefix: "BPC-2206" },
   { id: "p02", no: "05", name: "TB-500", form: "Lyophilized Powder", purity: "99.0%", baseMg: 10, basePrice: 44.99, batchPrefix: "TB4-1190" },
   { id: "p29", no: "06", name: "BPC-157 + TB-500", form: "Lyophilized Powder (Blend)", purity: "99.0%", baseMg: 10, basePrice: 84.99, batchPrefix: "BTB-2210" },
@@ -405,7 +408,6 @@ const BASE_PRODUCTS = [
   { id: "p23", no: "24", name: "Oxytocin Acetate", form: "Lyophilized Powder", purity: "99.0%", baseMg: 2, basePrice: 53.99, batchPrefix: "OXY-2208" },
   { id: "p26", no: "25", name: "5-Amino-1MQ", form: "Lyophilized Powder", purity: "99.0%", baseMg: 5, basePrice: 69.99, batchPrefix: "5AM-1099" },
   { id: "p30", no: "26", name: "HCG", form: "Lyophilized Powder", purity: "99.0%", baseMg: 10000, basePrice: 78.99, batchPrefix: "HCG-1000", unit: "IU" },
-  { id: "p27", no: "27", name: "Bacteriostatic Water", form: "0.9% Benzyl Alcohol Solution", purity: "USP-Grade", baseMg: 10, basePrice: 9.99, batchPrefix: "BAC-3001", unit: "mL", container: "vial" },
 ];
 
 // Each compound is offered in three vial sizes, generated from a base size/price
@@ -1764,7 +1766,7 @@ function ShopCard({ p, openProduct, addToCart, rating, openCoa }) {
           </div>
         )}
         <div className="lp-sh-bl">
-          {hasCoa && <button className="lp-sh-chip" onClick={viewCoa}><Check size={12} /> View COA</button>}
+          {hasCoa && <button className="lp-sh-chip" onClick={viewCoa} aria-label="View COA"><Check size={12} /> <span className="lp-sh-hide-sm">View </span>COA</button>}
         </div>
         <div className="lp-sh-br">
           {!sold && !pre && <span className="lp-sh-chip lp-sh-chip-static"><span className="lp-sh-dot" /> In stock</span>}
