@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
-import { Award, ShoppingBag, X, Menu, ChevronRight, ChevronLeft, Check, Minus, Plus, Beaker, ShieldCheck, Truck, Mail, FileText, AlertCircle, Loader2, Lock, LogOut, Eye, EyeOff, Phone, Sparkles, Star, Search, MessageCircle, Send, Copy, Share2, TrendingUp, Wallet, DollarSign, LayoutDashboard, Ruler } from "lucide-react";
+import { Award, ShoppingBag, X, Menu, ChevronRight, ChevronLeft, Check, Minus, Plus, Beaker, ShieldCheck, Truck, Mail, FileText, AlertCircle, Loader2, Lock, LogOut, Eye, EyeOff, Phone, Sparkles, Star, Search, MessageCircle, Send, Copy, Share2, TrendingUp, Wallet, DollarSign, LayoutDashboard, Ruler, Flame } from "lucide-react";
 
 // ─────────────────────────────────────────────────────────────────────────
 // SITE CONFIG — edit these once and they propagate across the whole site
@@ -207,6 +207,78 @@ const FONTS = (
     @media (max-width: 640px) { .lp-gal-arrow { display: none; } }
     .lp-apparel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start; }
     @media (max-width: 820px) { .lp-apparel-grid { grid-template-columns: 1fr !important; gap: 30px; } }
+    /* ---- Shop page (catalog) ---- */
+    .lp-sh-pill { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; letter-spacing: 0.04em; color: var(--gold-bright); border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 7px 14px; }
+    .lp-sh-title { font-size: clamp(36px, 6vw, 64px); font-weight: 500; line-height: 1.05; margin: 18px 0 14px; letter-spacing: -0.01em; }
+    .lp-sh-sub { color: var(--muted); font-size: 16px; line-height: 1.6; max-width: 560px; margin: 0 auto; }
+    .lp-sh-search { display: flex; align-items: center; gap: 12px; max-width: 860px; margin: 0 auto 30px; padding: 8px 10px 8px 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 18px 40px -24px rgba(0,0,0,0.8); transition: border-color 0.2s ease; }
+    .lp-sh-search:focus-within { border-color: var(--gold); }
+    .lp-sh-search input { flex: 1; min-width: 0; background: transparent !important; border: none !important; outline: none; box-shadow: none !important; padding: 12px 0 !important; font-size: 15.5px; color: var(--cream); }
+    .lp-sh-count { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 8px 13px; }
+    .lp-sh-clear { background: none; border: none; color: var(--muted); cursor: pointer; padding: 8px 12px; display: flex; }
+    .lp-sh-cats { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; margin-bottom: 30px; }
+    .lp-sh-cattile { background: none; border: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 0; color: var(--muted); min-width: 92px; flex: 0 0 auto; font-family: inherit; }
+    .lp-sh-catimg { width: 76px; height: 76px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 8px; background: radial-gradient(circle at 50% 35%, var(--brown-deep), var(--panel)); border: 1px solid var(--line); transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease; }
+    .lp-sh-cattile:hover .lp-sh-catimg { border-color: var(--gold); transform: translateY(-2px); }
+    .lp-sh-cattile.active .lp-sh-catimg { border: 2px solid var(--gold-bright); box-shadow: 0 0 0 4px rgba(216,174,110,0.14); }
+    .lp-sh-catlabel { font-size: 12.5px; font-weight: 500; white-space: nowrap; padding: 4px 11px; border-radius: 999px; }
+    .lp-sh-cattile.active .lp-sh-catlabel { background: var(--gold-bright); color: var(--bg); }
+    .lp-sh-sortpill { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--cream); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 6px 4px 16px; cursor: pointer; font-family: inherit; }
+    button.lp-sh-sortpill { padding: 10px 16px; }
+    .lp-sh-sortpill:hover { border-color: var(--gold); }
+    .lp-sh-sortpill select { background: transparent !important; border: none !important; color: var(--cream); font-size: 13px; font-weight: 600; padding: 6px 4px !important; width: auto !important; cursor: pointer; outline: none; }
+    .lp-sh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 26px; }
+    .lp-sh-card { position: relative; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; overflow: hidden; cursor: pointer; transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease; }
+    .lp-sh-card:hover { border-color: var(--gold); transform: translateY(-3px); box-shadow: 0 18px 40px -18px rgba(0,0,0,0.8); }
+    .lp-sh-media { position: relative; aspect-ratio: 4 / 5; overflow: hidden; }
+    .lp-sh-tl, .lp-sh-tr, .lp-sh-bl, .lp-sh-br { position: absolute; z-index: 2; display: flex; gap: 6px; }
+    .lp-sh-tl { top: 14px; left: 14px; }
+    .lp-sh-tr { top: 14px; right: 14px; flex-direction: column; align-items: flex-end; }
+    .lp-sh-bl { bottom: 14px; left: 14px; }
+    .lp-sh-br { bottom: 14px; right: 14px; }
+    .lp-sh-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 4px 10px; line-height: 1.3; }
+    .lp-sh-badge-gold { background: var(--gold-bright); color: var(--bg); }
+    .lp-sh-badge-ghost { background: rgba(10,7,5,0.72); color: var(--gold-bright); border: 1px solid rgba(216,174,110,0.5); }
+    .lp-sh-badge-low { background: #b8322a; color: #fff; }
+    .lp-sh-badge-sold { background: #3a2a2a; color: var(--cream); border: 1px solid #7a4a4a; }
+    .lp-sh-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; color: var(--cream); background: rgba(10,7,5,0.78); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; cursor: pointer; font-family: inherit; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+    button.lp-sh-chip:hover { border-color: var(--gold); color: var(--gold-bright); }
+    .lp-sh-chip svg { color: var(--gold-bright); }
+    .lp-sh-chip-static { cursor: default; }
+    .lp-sh-dot { width: 7px; height: 7px; border-radius: 50%; background: #3fbf7f; box-shadow: 0 0 0 3px rgba(63,191,127,0.18); }
+    .lp-sh-body { padding: 18px 20px 20px; display: flex; flex-direction: column; flex: 1; border-top: 1px solid var(--line); }
+    .lp-sh-cat { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .lp-sh-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+    .lp-sh-name { font-size: 20px; line-height: 1.25; color: var(--cream); flex: 1; min-width: 0; }
+    .lp-sh-price { font-size: 17px; font-weight: 600; color: var(--gold-bright); white-space: nowrap; }
+    .lp-sh-from { font-size: 12px; font-weight: 400; color: var(--muted); margin-right: 5px; }
+    .lp-sh-meta { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+    .lp-sh-ruo { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 16px; }
+    .lp-sh-add { margin-top: auto; width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: inherit; font-size: 14px; font-weight: 600; color: var(--gold-bright); background: transparent; border: 1px solid var(--gold); border-radius: 999px; padding: 12px 16px; cursor: pointer; transition: background 0.2s ease, color 0.2s ease; }
+    .lp-sh-add:hover:not(:disabled) { background: var(--gold); color: var(--bg); }
+    .lp-sh-add:disabled { opacity: 0.5; cursor: not-allowed; }
+    @media (max-width: 640px) {
+      .lp-sh { padding: 34px 14px 80px !important; }
+      .lp-sh-sub { font-size: 14.5px; }
+      .lp-sh-search { padding-left: 16px; margin-bottom: 22px; }
+      .lp-sh-count { display: none; }
+      .lp-sh-cats { justify-content: flex-start; gap: 12px; margin-bottom: 18px; }
+      .lp-sh-cattile { min-width: 0; width: 84px; }
+      .lp-sh-catimg { width: 62px; height: 62px; }
+      .lp-sh-catlabel { font-size: 11px; white-space: normal; text-align: center; line-height: 1.25; padding: 3px 6px; }
+      .lp-sh-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+      .lp-sh-card { border-radius: 16px; }
+      .lp-sh-tl, .lp-sh-tr { top: 8px; } .lp-sh-tl, .lp-sh-bl { left: 8px; } .lp-sh-tr, .lp-sh-br { right: 8px; } .lp-sh-bl, .lp-sh-br { bottom: 8px; }
+      .lp-sh-badge { font-size: 9.5px; padding: 3px 7px; }
+      .lp-sh-chip { font-size: 10.5px; padding: 3px 8px; }
+      .lp-sh-br { display: none; }
+      .lp-sh-body { padding: 12px 12px 14px; }
+      .lp-sh-row { flex-direction: column; align-items: flex-start; gap: 2px; }
+      .lp-sh-name { font-size: 15.5px; }
+      .lp-sh-price { font-size: 15px; }
+      .lp-sh-ruo { display: none; }
+      .lp-sh-add { font-size: 12.5px; padding: 10px 8px; }
+    }
     @media (max-width: 640px) {
       .lp-catpills { flex-wrap: nowrap !important; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 6px; scrollbar-width: none; }
       .lp-catpills::-webkit-scrollbar { display: none; }
@@ -392,6 +464,7 @@ const PRODUCT_CATEGORY = {
   p32: "gh",        // IGF-1 LR3
   p33: "gh",        // CJC-1295 + Ipamorelin
   p34: "healing",   // BPC-157 + GHK-Cu + TB-500
+  p35: "healing",   // KLOW (BPC-157 + GHK-Cu + TB-500 + KPV)
 };
 
 // Curated merchandising badges shown on catalog cards.
@@ -1742,13 +1815,21 @@ function ApparelPage({ setPage, addToCart }) {
   );
 }
 
-function ShopCard({ p, openProduct, addToCart, rating }) {
+// Category tiles on the shop page: a representative product photo for each.
+const CATEGORY_TILE_IMAGE = { all: "p21", metabolic: "p03", healing: "p01", gh: "p33", cosmetic: "p08", longevity: "p22" };
+const LOW_STOCK_AT = 5; // tracked stock at or below this shows "Low stock"
+
+function ShopCard({ p, openProduct, addToCart, rating, openCoa }) {
   const [added, setAdded] = useState(false);
   const minPrice = Math.min(...p.variants.map((v) => v.price));
   const pre = isPreorder(p);
   const sold = isSoldOut(p);
   const multi = p.variants.length > 1;
   const badges = productBadges(p);
+  const left = stockLeft(p);
+  const low = !sold && left !== null && left > 0 && left <= LOW_STOCK_AT;
+  const hasCoa = !!PRODUCT_COA[p.id];
+  const catLabel = (CATEGORIES.find((c) => c.id === p.category) || {}).label || "Research Compounds";
   const order = (e) => {
     e.stopPropagation();
     if (sold) return;
@@ -1757,59 +1838,54 @@ function ShopCard({ p, openProduct, addToCart, rating }) {
     setAdded(true);
     setTimeout(() => setAdded(false), 1500);
   };
-  const learn = (e) => { e.stopPropagation(); openProduct(p.id); };
+  const learn = () => openProduct(p.id);
+  const viewCoa = (e) => { e.stopPropagation(); if (openCoa) openCoa(p.id); else openProduct(p.id); };
   return (
-    <div className="lp-card" style={{ position: "relative", display: "flex", flexDirection: "column" }}>
-      {sold ? (
-        <span style={{ position: "absolute", top: 12, left: 12, zIndex: 2, fontSize: 9.5, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--cream)", background: "#3a2a2a", border: "1px solid #7a4a4a", padding: "3px 8px", fontWeight: 600 }}>
-          Sold Out
-        </span>
-      ) : pre && (
-        <span style={{ position: "absolute", top: 12, left: 12, zIndex: 2, fontSize: 9.5, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--bg)", background: "var(--gold)", padding: "3px 8px", fontWeight: 600 }}>
-          Pre-order
-        </span>
-      )}
-      {badges.length > 0 && (
-        <div style={{ position: "absolute", top: 12, right: 12, zIndex: 2, display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-end" }}>
-          {badges.map((b) => (
-            <span key={b} style={{ fontSize: 9, letterSpacing: "0.08em", textTransform: "uppercase", fontWeight: 600, padding: "3px 8px", background: BADGE_STYLE[b].bg, color: BADGE_STYLE[b].fg, border: `1px solid ${BADGE_STYLE[b].border}` }}>
-              {BADGE_STYLE[b].label}
-            </span>
-          ))}
+    <div className="lp-sh-card" onClick={learn}>
+      <div className="lp-sh-media">
+        <VialStage name={p.name} purity={p.purity} width={150} molecular={false} reflection={false} imageId={p.id} imageSrc={PRODUCT_IMAGES[p.id]} style={{ position: "absolute", inset: 0, border: "none" }} />
+        <div className="lp-sh-tl">
+          {sold ? <span className="lp-sh-badge lp-sh-badge-sold">Sold out</span>
+            : low ? <span className="lp-sh-badge lp-sh-badge-low"><Flame size={11} /> Low stock</span>
+            : pre ? <span className="lp-sh-badge lp-sh-badge-gold">Pre-order</span> : null}
         </div>
-      )}
-      <div style={{ cursor: "pointer" }} onClick={learn}>
-        <VialStage name={p.name} purity={p.purity} width={150} molecular={false} imageId={p.id} imageSrc={PRODUCT_IMAGES[p.id]} style={{ aspectRatio: "3 / 4" }} />
-      </div>
-      <div className="lp-card-body" style={{ padding: 18, display: "flex", flexDirection: "column", flex: 1 }}>
-        <div className="lp-eyebrow" style={{ marginBottom: 6 }}>No. {p.no}</div>
-        <div className="lp-serif lp-card-title" style={{ fontSize: 19, marginBottom: 4, cursor: "pointer" }} onClick={learn}>{p.name}</div>
-        {rating && rating.count > 0 && (
-        <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 10 }}>
-          <StarRating value={Math.round(rating.average)} size={11} />
-          <span style={{ fontSize: 11, color: "var(--muted)" }}>{rating.average.toFixed(1)} ({rating.count})</span>
-        </div>
+        {badges.length > 0 && (
+          <div className="lp-sh-tr">
+            {badges.map((b) => <span key={b} className={`lp-sh-badge ${b === "bestseller" ? "lp-sh-badge-gold" : "lp-sh-badge-ghost"}`}>{BADGE_STYLE[b].label}</span>)}
+          </div>
         )}
-        <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 12 }}>{p.variants.length > 1 ? `${p.variants.length} sizes` : p.variants[0].size.replace(/ \/ (vial|bottle)/, "")} · {p.purity}</div>
-        <div style={{ marginBottom: 14 }}>
-          <span style={{ color: "var(--gold-bright)", fontSize: 15 }}>From ${minPrice}</span>
+        <div className="lp-sh-bl">
+          {hasCoa && <button className="lp-sh-chip" onClick={viewCoa}><Check size={12} /> View COA</button>}
         </div>
-        <div className="lp-card-actions" style={{ display: "flex", gap: 8, marginTop: "auto" }}>
-          <button className="lp-btn lp-btn-solid" onClick={order} disabled={sold} style={{ flex: 1, fontSize: 12, padding: "10px 8px", ...(sold ? { opacity: 0.5, cursor: "not-allowed" } : {}) }}>
-            {sold
-              ? "Sold Out"
-              : (added
-                ? <span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}><Check size={13} /> Added</span>
-                : (multi ? "Choose size" : (pre ? "Pre-order" : "Order")))}
-          </button>
-          <button className="lp-btn" onClick={learn} style={{ flex: 1, fontSize: 12, padding: "10px 8px" }}>Learn more</button>
+        <div className="lp-sh-br">
+          {!sold && !pre && <span className="lp-sh-chip lp-sh-chip-static"><span className="lp-sh-dot" /> In stock</span>}
         </div>
+      </div>
+      <div className="lp-sh-body">
+        <div className="lp-sh-cat">{catLabel}</div>
+        <div className="lp-sh-row">
+          <div className="lp-serif lp-sh-name">{p.name}</div>
+          <div className="lp-sh-price">{multi && <span className="lp-sh-from">From</span>}${usd2(minPrice)}</div>
+        </div>
+        <div className="lp-sh-meta">{multi ? `${p.variants.length} sizes` : p.variants[0].size.replace(/ \/ (vial|bottle)/, "")} · {p.purity}</div>
+        {rating && rating.count > 0 && (
+          <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 8 }}>
+            <StarRating value={Math.round(rating.average)} size={11} />
+            <span style={{ fontSize: 11, color: "var(--muted)" }}>{rating.average.toFixed(1)} ({rating.count})</span>
+          </div>
+        )}
+        <div className="lp-sh-ruo">For research use only. Not for human or veterinary use.</div>
+        <button className="lp-sh-add" onClick={order} disabled={sold}>
+          {sold ? "Sold out"
+            : added ? <><Check size={14} /> Added</>
+            : <><ShoppingBag size={14} /> {multi ? "Choose size" : (pre ? "Pre-order" : "Add to cart")}</>}
+        </button>
       </div>
     </div>
   );
 }
 
-function Shop({ setPage, openProduct, addToCart, recentlyViewed = [] }) {
+function Shop({ setPage, openProduct, addToCart, openCoa, recentlyViewed = [] }) {
   const [ratings, setRatings] = useState({});
   useEffect(() => { let alive = true; (async () => { const s = await fetchReviewSummary(); if (alive) setRatings(s); })(); return () => { alive = false; }; }, []);
   const [query, setQuery] = useState("");
@@ -1832,73 +1908,75 @@ function Shop({ setPage, openProduct, addToCart, recentlyViewed = [] }) {
   }, [query, category, sort]);
 
   return (
-    <div className="lp-fade" style={{ maxWidth: 1600, margin: "0 auto", padding: "60px 28px 100px" }}>
-      <div className="lp-eyebrow" style={{ marginBottom: 10 }}>The Catalog</div>
-      <h2 className="lp-serif" style={{ fontSize: 38, fontWeight: 400, marginBottom: 28 }}>Every compound, catalogued</h2>
-
-      {/* search + sort row */}
-      <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "center", marginBottom: 18 }}>
-        <div style={{ position: "relative", flex: "1 1 280px" }}>
-          <Search size={15} color="var(--muted)" style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)" }} />
-          <input
-            type="text"
-            placeholder="Search compounds…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            style={{ paddingLeft: 38 }}
-          />
-          {query && (
-            <button onClick={() => setQuery("")} aria-label="Clear search" style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", color: "var(--muted)", cursor: "pointer", padding: 0 }}>
-              <X size={15} />
-            </button>
-          )}
-        </div>
-        <select value={sort} onChange={(e) => setSort(e.target.value)} style={{ width: "auto", minWidth: 180 }}>
-          <option value="featured">Sort: Featured</option>
-          <option value="price-low">Price: Low to High</option>
-          <option value="price-high">Price: High to Low</option>
-          <option value="name">Name: A–Z</option>
-        </select>
-        <button className="lp-btn" onClick={() => setPage("compare")} style={{ fontSize: 12, whiteSpace: "nowrap" }}>Compare</button>
+    <div className="lp-fade lp-sh" style={{ maxWidth: 1240, margin: "0 auto", padding: "56px 24px 100px" }}>
+      {/* centered catalog header */}
+      <div style={{ textAlign: "center", marginBottom: 34 }}>
+        <span className="lp-sh-pill"><Beaker size={13} /> Independently Tested Catalog</span>
+        <h1 className="lp-serif lp-sh-title">Research Compounds</h1>
+        <p className="lp-sh-sub">Third-party tested and made in the USA. Open the certificate of analysis right from the product card.</p>
       </div>
 
-      {/* category filter pills */}
-      <div className="lp-catpills" style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 28 }}>
+      {/* search */}
+      <div className="lp-sh-search">
+        <Search size={18} color="var(--muted)" style={{ flexShrink: 0 }} />
+        <input
+          type="text"
+          placeholder="Search compounds…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          aria-label="Search compounds"
+        />
+        {query
+          ? <button onClick={() => setQuery("")} aria-label="Clear search" className="lp-sh-clear"><X size={15} /></button>
+          : <span className="lp-sh-count"><Sparkles size={12} /> {PRODUCTS.length} in catalog</span>}
+      </div>
+
+      {/* category tiles */}
+      <div className="lp-sh-cats lp-catpills">
         {CATEGORIES.map((c) => {
           const active = category === c.id;
+          const img = CATEGORY_TILE_IMAGE[c.id];
           return (
-            <button
-              key={c.id}
-              onClick={() => setCategory(c.id)}
-              style={{
-                fontSize: 12, letterSpacing: "0.04em", textTransform: "uppercase",
-                padding: "8px 16px", cursor: "pointer", whiteSpace: "nowrap",
-                border: `1px solid ${active ? "var(--gold)" : "var(--line)"}`,
-                background: active ? "var(--brown-deep)" : "transparent",
-                color: active ? "var(--gold-bright)" : "var(--muted)",
-              }}
-            >
-              {c.label}
+            <button key={c.id} onClick={() => setCategory(c.id)} className={`lp-sh-cattile${active ? " active" : ""}`} aria-pressed={active}>
+              <span className="lp-sh-catimg">
+                {img ? <ProductImg id={img} alt="" style={{ width: "100%", height: "100%", objectFit: "contain" }} fallback={<VialIcon size={34} />} /> : <VialIcon size={34} />}
+              </span>
+              <span className="lp-sh-catlabel">{c.id === "all" ? "All products" : c.label}</span>
             </button>
           );
         })}
       </div>
 
-      <div style={{ fontSize: 12.5, color: "var(--muted)", marginBottom: 22 }}>
-        {filtered.length} {filtered.length === 1 ? "result" : "results"}
-        {category !== "all" && <span> · {CATEGORIES.find((c) => c.id === category)?.label}</span>}
+      {/* results + sort */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", margin: "8px 0 22px" }}>
+        <div style={{ fontSize: 13, color: "var(--muted)" }}>
+          {filtered.length} {filtered.length === 1 ? "result" : "results"}
+          {category !== "all" && <span> · {CATEGORIES.find((c) => c.id === category)?.label}</span>}
+        </div>
+        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+          <button className="lp-sh-sortpill" onClick={() => setPage("compare")}>Compare</button>
+          <label className="lp-sh-sortpill">
+            <span style={{ color: "var(--muted)" }}>Sort:</span>
+            <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort products">
+              <option value="featured">Featured</option>
+              <option value="price-low">Price: Low to High</option>
+              <option value="price-high">Price: High to Low</option>
+              <option value="name">Name: A–Z</option>
+            </select>
+          </label>
+        </div>
       </div>
 
       {filtered.length === 0 ? (
-        <div style={{ textAlign: "center", padding: "70px 20px", border: "1px solid var(--line)" }}>
+        <div style={{ textAlign: "center", padding: "70px 20px", border: "1px solid var(--line)", borderRadius: 20 }}>
           <div className="lp-serif" style={{ fontSize: 22, marginBottom: 10 }}>No compounds found</div>
           <p style={{ color: "var(--muted)", fontSize: 14, marginBottom: 22 }}>Try a different search term or category.</p>
           <button className="lp-btn" onClick={() => { setQuery(""); setCategory("all"); }}>Reset filters</button>
         </div>
       ) : (
-        <div className="lp-shop-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 24 }}>
+        <div className="lp-sh-grid">
           {filtered.map((p) => (
-            <ShopCard key={p.id} p={p} openProduct={openProduct} addToCart={addToCart} rating={ratings[p.id]} />
+            <ShopCard key={p.id} p={p} openProduct={openProduct} addToCart={addToCart} rating={ratings[p.id]} openCoa={openCoa} />
           ))}
         </div>
       )}
@@ -7568,7 +7646,7 @@ function LuxuryPepsStore({ userEmail, onLogout }) {
       )}
       <Header page={page} setPage={setPage} cartCount={cartCount} userEmail={userEmail} onLogout={onLogout} />
       {page === "home" && <Home setPage={setPage} addToCart={addToCart} openProduct={openProduct} />}
-      {page === "shop" && <Shop setPage={setPage} openProduct={openProduct} addToCart={addToCart} recentlyViewed={recentlyViewed} />}
+      {page === "shop" && <Shop setPage={setPage} openProduct={openProduct} addToCart={addToCart} openCoa={openCoa} recentlyViewed={recentlyViewed} />}
       {page === "product" && <ProductDetail productId={selectedProduct} setPage={setPage} addToCart={addToCart} openProduct={openProduct} recentlyViewed={recentlyViewed} />}
       {page === "coa" && <CertificateOfAnalysis productId={selectedProduct} setPage={setPage} openCoa={openCoa} />}
       {page === "cart" && <Cart cart={cart} setPage={setPage} updateQty={updateQty} removeItem={removeItem} addToCart={addToCart} />}
