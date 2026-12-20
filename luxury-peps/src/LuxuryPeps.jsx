@@ -469,6 +469,69 @@ const PRODUCT_CATEGORY = {
   p35: "healing",   // KLOW (BPC-157 + GHK-Cu + TB-500 + KPV)
 };
 
+// ---- Product links (luxurypeps.com/shop/<slug>) ---------------------------
+// Every product has its own address that can be shared, bookmarked or used in
+// an ad. Change a slug here only if you mean to — old links to it stop working.
+const PRODUCT_SLUGS = {
+  p03: "glp-1-sm", p04: "glp-2-tz", p21: "glp-3-rt", p27: "bacteriostatic-water",
+  p01: "bpc-157", p02: "tb-500", p29: "bpc-157-tb-500", p34: "glow", p35: "klow",
+  p08: "ghk-cu", p07: "melanotan-ii", p28: "glutathione", p05: "ipamorelin",
+  p06: "cjc-1295-no-dac", p33: "cjc-1295-ipamorelin", p15: "sermorelin", p31: "tesamorelin",
+  p32: "igf-1-lr3", p09: "epithalon", p19: "mots-c", p24: "ss-31", p22: "nad-plus",
+  p25: "vip", p11: "selank", p12: "semax", p23: "oxytocin", p26: "5-amino-1mq", p30: "hcg",
+};
+const slugify = (s) => String(s).toLowerCase().replace(/\+/g, " plus ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+function productSlug(p) { return PRODUCT_SLUGS[p.id] || slugify(p.name); }
+function productBySlug(slug) {
+  const s = String(slug || "").toLowerCase();
+  return PRODUCTS.find((p) => productSlug(p) === s || p.id === s) || null;
+}
+function productPath(p) { return "/shop/" + productSlug(p); }
+function productUrl(p) { return (typeof window !== "undefined" ? window.location.origin : "https://luxurypeps.com") + productPath(p); }
+
+// Affiliate (?ref=) and promo (?promo=) codes arrive in the landing address.
+// Pages now change the address as visitors browse, so the code is captured once
+// here and kept for the visit — checkout reads it from landingParams().
+const LANDING_PARAMS_KEY = "lp_landing_params";
+(function captureLandingParams() {
+  try {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("ref") || q.get("promo")) sessionStorage.setItem(LANDING_PARAMS_KEY, window.location.search);
+  } catch (_) { /* no storage: the code still works while the address keeps it */ }
+})();
+function landingParams() {
+  try {
+    const now = new URLSearchParams(window.location.search);
+    if (now.get("ref") || now.get("promo")) return now;
+    const saved = sessionStorage.getItem(LANDING_PARAMS_KEY);
+    if (saved) return new URLSearchParams(saved);
+  } catch (_) { /* ignore */ }
+  try { return new URLSearchParams(window.location.search); } catch (_) { return new URLSearchParams(""); }
+}
+
+// Address <-> page. Pages are /<page>; a product is /shop/<slug>; its lab
+// report is /shop/<slug>/coa; home is /.
+const ROUTABLE_PAGES = ["home","shop","product","cart","checkout","success","orders","about","calculator","coa","terms","privacy","shipping","faq","contact","batch","compare","ambassador","portal","owner","marketing","guide","review","account","status","apparel"];
+function routeFromLocation() {
+  try {
+    const parts = (window.location.pathname || "/").replace(/^\/+|\/+$/g, "").toLowerCase().split("/").filter(Boolean);
+    if (parts[0] === "shop" && parts[1]) {
+      const p = productBySlug(parts[1]);
+      if (p) return { page: parts[2] === "coa" || window.location.hash === "#coa" ? "coa" : "product", productId: p.id };
+      return { page: "shop", productId: null };
+    }
+    const seg = parts[0] || "home";
+    return { page: ROUTABLE_PAGES.includes(seg) ? seg : "home", productId: null };
+  } catch (_) { return { page: "home", productId: null }; }
+}
+function pathFor(page, productId) {
+  const p = productId ? PRODUCTS.find((x) => x.id === productId) : null;
+  if (page === "product") return p ? productPath(p) : "/shop";
+  if (page === "coa") return p ? productPath(p) + "/coa" : "/coa";
+  if (page === "home") return "/";
+  return "/" + page;
+}
+
 // Curated merchandising badges shown on catalog cards.
 const BESTSELLER_IDS = new Set(["p21", "p03", "p04", "p01", "p22"]);
 const NEW_IDS = new Set(["p26"]);
@@ -1750,6 +1813,11 @@ function ShopCard({ p, openProduct, addToCart, rating, openCoa }) {
     setTimeout(() => setAdded(false), 1500);
   };
   const learn = () => openProduct(p.id);
+  // Real link for sharing / new-tab; a plain click stays in the app.
+  const linkClick = (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) { e.stopPropagation(); return; }
+    e.preventDefault();
+  };
   const viewCoa = (e) => { e.stopPropagation(); if (openCoa) openCoa(p.id); else openProduct(p.id); };
   return (
     <div className="lp-sh-card" onClick={learn}>
@@ -1775,7 +1843,7 @@ function ShopCard({ p, openProduct, addToCart, rating, openCoa }) {
       <div className="lp-sh-body">
         <div className="lp-sh-cat">{catLabel}</div>
         <div className="lp-sh-row">
-          <div className="lp-serif lp-sh-name">{p.name}</div>
+          <a href={productPath(p)} onClick={linkClick} className="lp-serif lp-sh-name" style={{ textDecoration: "none" }}>{p.name}</a>
           <div className="lp-sh-price">{multi && <span className="lp-sh-from">From</span>}${usd2(minPrice)}</div>
         </div>
         <div className="lp-sh-meta">{multi ? `${p.variants.length} sizes` : p.variants[0].size.replace(/ \/ (vial|bottle)/, "")} · {p.purity}</div>
@@ -2013,7 +2081,8 @@ function ProductDetail({ productId, setPage, addToCart, openProduct, recentlyVie
         <ProductGallery p={p} />
         <div>
           <div className="lp-eyebrow" style={{ marginBottom: 10 }}>No. {p.no}{LAB_REPORTS[p.id] ? ` · Lab lot ${LAB_REPORTS[p.id].lot}` : ""}</div>
-          <h2 className="lp-serif" style={{ fontSize: 44, fontWeight: 400, marginBottom: 12 }}>{p.name}</h2>
+          <h1 className="lp-serif" style={{ fontSize: 44, fontWeight: 400, marginBottom: 12 }}>{p.name}</h1>
+          <ShareProductLink p={p} />
           {reviewData.count > 0 && (
           <button
             onClick={() => { const el = document.getElementById("lp-reviews"); if (el) el.scrollIntoView({ behavior: "smooth" }); }}
@@ -2768,7 +2837,7 @@ function Checkout({ cart, setPage, addToCart }) {
   useEffect(() => {
     (async () => {
       try {
-        const params = new URLSearchParams(window.location.search);
+        const params = landingParams();
         // ?ref=CODE applies an affiliate code; ?promo=CODE applies a store promo.
         const ref = params.get("ref");
         const promoParam = params.get("promo");
@@ -4362,6 +4431,25 @@ function copyText(text) {
 }
 
 // Small copy-to-clipboard chip with brief confirmation.
+function ShareProductLink({ p }) {
+  const [done, setDone] = useState(false);
+  const url = productUrl(p);
+  const share = async () => {
+    try {
+      if (navigator.share && window.matchMedia && window.matchMedia("(pointer: coarse)").matches) {
+        await navigator.share({ title: `${p.name} — Luxury Peps`, url });
+        return;
+      }
+    } catch (_) { /* cancelled or unsupported: fall back to copy */ }
+    if (copyText(url)) { setDone(true); setTimeout(() => setDone(false), 1600); }
+  };
+  return (
+    <button className="lp-sh-sortpill" onClick={share} style={{ padding: "8px 14px", fontSize: 12.5, marginBottom: 18 }} aria-label={`Share link to ${p.name}`}>
+      {done ? <><Check size={13} /> Link copied</> : <><Share2 size={13} /> Share link</>}
+    </button>
+  );
+}
+
 function CopyChip({ text, label = "Copy", copiedLabel = "Copied", style = {} }) {
   const [done, setDone] = useState(false);
   return (
@@ -7441,14 +7529,8 @@ function LuxuryPepsStore({ userEmail, onLogout, onSignIn }) {
   // Derive the initial page from the URL path so private pages like /marketing,
   // /owner and /portal can be opened directly by typing the address — they have
   // no public menu links. Falls back to home for "/" or anything unknown.
-  const initialPage = (() => {
-    try {
-      const seg = (window.location.pathname || "/").replace(/^\/+|\/+$/g, "").toLowerCase();
-      const known = ["home","shop","product","cart","checkout","success","orders","about","calculator","coa","terms","privacy","shipping","faq","contact","batch","compare","ambassador","portal","owner","marketing","guide","review","status"];
-      return known.includes(seg) ? seg : "home";
-    } catch (_) { return "home"; }
-  })();
-  const [page, setPage] = useState(initialPage);
+  const initialRoute = routeFromLocation();
+  const [page, setPage] = useState(initialRoute.page);
   // LIVE_STOCK is module-level (isSoldOut is a plain function), so bump this once
   // the fetch lands to trigger a single re-render with real stock applied.
   const [, setStockTick] = useState(0);
@@ -7462,8 +7544,36 @@ function LuxuryPepsStore({ userEmail, onLogout, onSignIn }) {
       try { const r = await fetch(API_BASE + "/api/banner"); if (r.ok) { const d = await r.json(); setBanner(d.banner); } } catch (_) {}
     })();
   }, []);
-  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [selectedProduct, setSelectedProduct] = useState(initialRoute.productId);
   const [cart, setCart] = useState([]);
+
+  // Keep the address bar in step with the page, so every product has its own
+  // shareable link (/shop/<slug>) and Back/Forward work like a normal site.
+  const navFromHistory = useRef(false);
+  const firstUrlSync = useRef(true);
+  useEffect(() => {
+    try {
+      const path = pathFor(page, selectedProduct);
+      if (navFromHistory.current) { navFromHistory.current = false; firstUrlSync.current = false; return; }
+      if (firstUrlSync.current) {
+        firstUrlSync.current = false;
+        // Keep ?ref= / ?promo= etc. on the landing address.
+        if (window.location.pathname !== path) window.history.replaceState(null, "", path + window.location.search);
+        return;
+      }
+      if (window.location.pathname !== path) window.history.pushState(null, "", path);
+    } catch (_) { /* address bar is cosmetic — never block navigation */ }
+  }, [page, selectedProduct]);
+  useEffect(() => {
+    const onPop = () => {
+      const r = routeFromLocation();
+      navFromHistory.current = true;
+      setSelectedProduct(r.productId);
+      setPage(r.page);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
   const [showNewsletter, setShowNewsletter] = useState(false);
   const [recentlyViewed, setRecentlyViewed] = useState([]);
 
@@ -7477,7 +7587,8 @@ function LuxuryPepsStore({ userEmail, onLogout, onSignIn }) {
       terms: "Terms of Service", privacy: "Privacy Policy", shipping: "Shipping & Refunds",
       faq: "FAQ", contact: "Contact", ambassador: "Affiliate Program", portal: "Affiliate Portal", owner: "Owner", batch: "Lot Lookup", compare: "Compare",
     };
-    const suffix = titles[page] || "";
+    const cur = selectedProduct ? PRODUCTS.find((x) => x.id === selectedProduct) : null;
+    const suffix = (page === "product" && cur) ? cur.name : (page === "coa" && cur) ? `${cur.name} — Lab Report` : (titles[page] || "");
     if (typeof document !== "undefined") {
       document.title = suffix ? `${SITE_CONFIG.brandName} — ${suffix}` : SITE_CONFIG.brandName;
     }
