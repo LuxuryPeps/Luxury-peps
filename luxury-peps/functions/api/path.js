@@ -20,7 +20,7 @@ const qtyDiscountPct = (q) => { for (const b of QTY_BREAKS) if (q >= b.min) retu
 const FREE_SHIP = 15000, FLAT_SHIP = 1200;
 // Bump when this file changes. Surfaced in owner Diagnostics so you can confirm
 // which version of the backend is actually deployed.
-const BACKEND_VERSION = "2026-12-20.5";
+const BACKEND_VERSION = "2026-12-20.6";
 // Owner notifications go here. Prefer the OWNER_EMAIL environment variable, but
 // fall back to the business address so a missing variable can never silently
 // swallow order, contact, application, payout, and review notifications.
@@ -29,7 +29,7 @@ const OWNER_EMAIL_FALLBACK = "hello@luxurypeps.com";
 // what that affiliate earns in commission.
 const AFFILIATE_CUSTOMER_DISCOUNT = 0.10;
 // Free bacteriostatic water on qualifying orders (threshold on pre-discount subtotal).
-const FREE_WATER_THRESHOLD_CENTS = 15000;   // $150.00
+const FREE_WATER_THRESHOLD_CENTS = 10000;   // $100.00
 const FREE_WATER_VARIANT = "p27-A";
 const BUNDLE_KITS = [
   { id: "b1", members: ["p01","p02"], pct: 0.15 },
