@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
-import { Award, ShoppingBag, X, Menu, ChevronRight, ChevronLeft, Check, Minus, Plus, Beaker, ShieldCheck, Truck, Mail, FileText, AlertCircle, Loader2, Lock, LogOut, Eye, EyeOff, Phone, Sparkles, Star, Search, MessageCircle, Send, Copy, Share2, TrendingUp, Wallet, DollarSign, LayoutDashboard, Ruler, Flame } from "lucide-react";
+import { Award, ShoppingBag, X, Menu, ChevronRight, ChevronLeft, Check, Minus, Plus, Beaker, ShieldCheck, Truck, Mail, FileText, AlertCircle, Loader2, Lock, LogOut, Eye, EyeOff, Phone, Sparkles, Star, Search, MessageCircle, Send, Copy, Share2, TrendingUp, Wallet, DollarSign, LayoutDashboard, Ruler, Flame, User } from "lucide-react";
 
 // ─────────────────────────────────────────────────────────────────────────
 // SITE CONFIG — edit these once and they propagate across the whole site
@@ -474,7 +474,8 @@ function productBadges(p) {
   const out = [];
   if (BESTSELLER_IDS.has(p.id)) out.push("bestseller");
   if (NEW_IDS.has(p.id)) out.push("new");
-  if ((p.form && p.form.toLowerCase().includes("blend")) || (p.name && p.name.includes("+"))) out.push("blend");
+  // " + " with spaces = a real blend (e.g. "BPC-157 + TB-500"); not "NAD+".
+  if ((p.form && p.form.toLowerCase().includes("blend")) || (p.name && p.name.includes(" + "))) out.push("blend");
   return out;
 }
 const BADGE_STYLE = {
@@ -483,6 +484,38 @@ const BADGE_STYLE = {
   blend: { bg: "transparent", fg: "var(--cream)", border: "var(--line)", label: "Blend" },
 };
 
+// Real lab reports, transcribed from the certificate images in
+// public/images/products/<id>-coa.jpg. Nothing here is invented: lab, lot,
+// method and result are copied from the report itself. When you add a new
+// certificate image, add its line here with the figures exactly as printed.
+// "manufacturer" = the report names no independent lab.
+const LAB_REPORTS = {
+  p01: { lab: "Vanguard Laboratory", lot: "C73447", method: "HPLC-UV/VIS", purity: ">99.80%" },
+  p02: { lab: "Vanguard Laboratory", lot: "C73516", method: "HPLC-UV/VIS", purity: "98.38%" },
+  p03: { lab: "Vanguard Laboratory", lot: "C73531", method: "HPLC-UV/VIS", purity: ">99.80%" },
+  p04: { lab: "Vanguard Laboratory", lot: "C73540", method: "HPLC-UV/VIS", purity: ">99.80%" },
+  p05: { lab: "Vanguard Laboratory", lot: "C73468", method: "HPLC-UV/VIS", purity: "99.01%" },
+  p06: { lab: "Vanguard Laboratory", lot: "C73459", method: "HPLC-UV/VIS", purity: "99.56%" },
+  p07: { lab: "Vanguard Laboratory", lot: "C73480", method: "HPLC-UV/VIS", purity: "99.03%" },
+  p08: { lab: "Vanguard Laboratory", lot: "C73465", method: "HPLC-UV/VIS", purity: ">99.80%" },
+  p09: { lab: "Vanguard Laboratory", lot: "C73582", method: "HPLC-UV/VIS", purity: "98.16%" },
+  p11: { lab: "manufacturer", lot: "D84019", method: "HPLC; MW by MS", purity: "98.6%" },
+  p12: { lab: "Vanguard Laboratory", lot: "C73717", method: "HPLC-UV/VIS", purity: ">99.80%" },
+  p15: { lab: "Vanguard Laboratory", lot: "C73513", method: "HPLC-UV/VIS", purity: "99.05%" },
+  p19: { lab: "Vanguard Laboratory", lot: "C73669", method: "HPLC-UV/VIS", purity: "99.06%" },
+  p21: { lab: "Vanguard Laboratory", lot: "C73450", method: "HPLC-UV/VIS", purity: ">99.80%" },
+  p22: { lab: "Vanguard Laboratory", lot: "C73483", method: "HPLC-UV/VIS", purity: "99.00%" },
+  p24: { lab: "Vanguard Laboratory", lot: "C73747", method: "HPLC-UV/VIS", purity: ">99.80%" },
+  p25: { lab: "manufacturer", lot: "C74397", method: "HPLC; MW by MS", purity: "99.1%" },
+  p26: { lab: "Vanguard Laboratory", lot: "C73747", method: "HPLC-UV/VIS", purity: ">99.80%" },
+  p29: { lab: "Vanguard Laboratory", lot: "C73444", method: "HPLC-UV/VIS", purity: ">99.80%" },
+  p31: { lab: "Vanguard Laboratory", lot: "C73525", method: "HPLC-UV/VIS", purity: ">99.80%" },
+  p32: { lab: "Vanguard Laboratory", lot: "C73498", method: "HPLC-UV/VIS", purity: "99.07%" },
+  p33: { lab: "Vanguard Laboratory", lot: "C73453", method: "HPLC-UV/VIS", purity: "98.84%" },
+  p34: { lab: "Vanguard Laboratory", lot: "C73447", method: "HPLC-UV/VIS", purity: "99.41%" },
+};
+const labLabel = (r) => (r.lab === "manufacturer" ? "Manufacturer certificate" : r.lab);
+
 const PRODUCTS = BASE_PRODUCTS.map((b) => {
   const unit = b.unit || "mg";
   const container = b.container || "vial";
@@ -490,6 +523,7 @@ const PRODUCTS = BASE_PRODUCTS.map((b) => {
   const sizes = b.sizes || [{ mg: b.baseMg, price: b.basePrice }];
   return {
     ...b,
+    purity: LAB_REPORTS[b.id] ? LAB_REPORTS[b.id].purity : b.purity,
     category: PRODUCT_CATEGORY[b.id] || "longevity",
     variants: sizes.map((sz, i) => {
       const tag = String.fromCharCode(65 + i); // A, B, C…
@@ -591,8 +625,8 @@ function PaymentTrust() {
 // Compact reassurance strip for the decision moment (product page / cart).
 function TrustStrip({ style = {} }) {
   const items = [
-    { icon: <Beaker size={14} />, t: "Third-party HPLC tested" },
-    { icon: <ShieldCheck size={14} />, t: "COA with every batch" },
+    { icon: <Beaker size={14} />, t: "HPLC lab-tested" },
+    { icon: <ShieldCheck size={14} />, t: "Lab reports posted" },
     { icon: <Truck size={14} />, t: "Discreet, fast shipping" },
     { icon: <Lock size={14} />, t: "Secure checkout" },
   ];
@@ -802,134 +836,6 @@ async function fetchReviewSummary() {
   } catch (_) { return {}; }
 }
 
-const COA_DATA = {
-  p01: { testDate: "2026-04-02", certNo: "COA-BPC-2206", analyst: "J. Renner", tests: [
-    { name: "Identity (Mass Spec)", result: "Confirmed" },
-    { name: "Purity (HPLC)", result: "99.1%" },
-    { name: "Endotoxin (LAL)", result: "< 0.10 EU/mg" },
-    { name: "Moisture Content", result: "3.2%" },
-  ]},
-  p02: { testDate: "2026-03-18", certNo: "COA-TB4-1190", analyst: "M. Acosta", tests: [
-    { name: "Identity (Mass Spec)", result: "Confirmed" },
-    { name: "Purity (HPLC)", result: "98.7%" },
-    { name: "Endotoxin (LAL)", result: "< 0.12 EU/mg" },
-    { name: "Moisture Content", result: "2.9%" },
-  ]},
-  p03: { testDate: "2026-04-29", certNo: "COA-SMG-0741", analyst: "J. Renner", tests: [
-    { name: "Identity (Mass Spec)", result: "Confirmed" },
-    { name: "Purity (HPLC)", result: "99.3%" },
-    { name: "Endotoxin (LAL)", result: "< 0.08 EU/mg" },
-    { name: "Moisture Content", result: "2.5%" },
-  ]},
-  p04: { testDate: "2026-05-06", certNo: "COA-TZP-0512", analyst: "M. Acosta", tests: [
-    { name: "Identity (Mass Spec)", result: "Confirmed" },
-    { name: "Purity (HPLC)", result: "99.0%" },
-    { name: "Endotoxin (LAL)", result: "< 0.10 EU/mg" },
-    { name: "Moisture Content", result: "3.0%" },
-  ]},
-  p05: { testDate: "2026-02-21", certNo: "COA-IPM-3387", analyst: "J. Renner", tests: [
-    { name: "Identity (Mass Spec)", result: "Confirmed" },
-    { name: "Purity (HPLC)", result: "99.4%" },
-    { name: "Endotoxin (LAL)", result: "< 0.09 EU/mg" },
-    { name: "Moisture Content", result: "2.7%" },
-  ]},
-  p06: { testDate: "2026-03-04", certNo: "COA-CJC-2049", analyst: "M. Acosta", tests: [
-    { name: "Identity (Mass Spec)", result: "Confirmed" },
-    { name: "Purity (HPLC)", result: "98.9%" },
-    { name: "Endotoxin (LAL)", result: "< 0.11 EU/mg" },
-    { name: "Moisture Content", result: "3.1%" },
-  ]},
-  p07: { testDate: "2026-01-30", certNo: "COA-MT2-8814", analyst: "J. Renner", tests: [
-    { name: "Identity (Mass Spec)", result: "Confirmed" },
-    { name: "Purity (HPLC)", result: "99.0%" },
-    { name: "Endotoxin (LAL)", result: "< 0.10 EU/mg" },
-    { name: "Moisture Content", result: "2.8%" },
-  ]},
-  p08: { testDate: "2026-05-12", certNo: "COA-GHK-1075", analyst: "M. Acosta", tests: [
-    { name: "Identity (Mass Spec)", result: "Confirmed" },
-    { name: "Purity (HPLC)", result: "99.2%" },
-    { name: "Endotoxin (LAL)", result: "< 0.09 EU/mg" },
-    { name: "Moisture Content", result: "2.6%" },
-  ]},
-  p09: { testDate: "2026-04-15", certNo: "COA-EPI-6203", analyst: "J. Renner", tests: [
-    { name: "Identity (Mass Spec)", result: "Confirmed" },
-    { name: "Purity (HPLC)", result: "99.5%" },
-    { name: "Endotoxin (LAL)", result: "< 0.07 EU/mg" },
-    { name: "Moisture Content", result: "2.4%" },
-  ]},
-  p10: { testDate: "2026-02-09", certNo: "COA-PT1-4456", analyst: "M. Acosta", tests: [
-    { name: "Identity (Mass Spec)", result: "Confirmed" },
-    { name: "Purity (HPLC)", result: "98.8%" },
-    { name: "Endotoxin (LAL)", result: "< 0.11 EU/mg" },
-    { name: "Moisture Content", result: "3.0%" },
-  ]},
-  p11: { testDate: "2026-03-22", certNo: "COA-SEL-7732", analyst: "J. Renner", tests: [
-    { name: "Identity (Mass Spec)", result: "Confirmed" },
-    { name: "Purity (HPLC)", result: "99.0%" },
-    { name: "Endotoxin (LAL)", result: "< 0.09 EU/mg" },
-    { name: "Moisture Content", result: "2.8%" },
-  ]},
-  p12: { testDate: "2026-04-11", certNo: "COA-SMX-2298", analyst: "M. Acosta", tests: [
-    { name: "Identity (Mass Spec)", result: "Confirmed" },
-    { name: "Purity (HPLC)", result: "99.2%" },
-    { name: "Endotoxin (LAL)", result: "< 0.08 EU/mg" },
-    { name: "Moisture Content", result: "2.6%" },
-  ]},
-  p13: { testDate: "2026-01-26", certNo: "COA-AOD-5510", analyst: "J. Renner", tests: [
-    { name: "Identity (Mass Spec)", result: "Confirmed" },
-    { name: "Purity (HPLC)", result: "98.9%" },
-    { name: "Endotoxin (LAL)", result: "< 0.12 EU/mg" },
-    { name: "Moisture Content", result: "3.1%" },
-  ]},
-  p14: { testDate: "2026-05-19", certNo: "COA-HEX-3367", analyst: "M. Acosta", tests: [
-    { name: "Identity (Mass Spec)", result: "Confirmed" },
-    { name: "Purity (HPLC)", result: "99.1%" },
-    { name: "Endotoxin (LAL)", result: "< 0.10 EU/mg" },
-    { name: "Moisture Content", result: "2.9%" },
-  ]},
-  p15: { testDate: "2026-02-14", certNo: "COA-SER-1849", analyst: "J. Renner", tests: [
-    { name: "Identity (Mass Spec)", result: "Confirmed" },
-    { name: "Purity (HPLC)", result: "99.3%" },
-    { name: "Endotoxin (LAL)", result: "< 0.07 EU/mg" },
-    { name: "Moisture Content", result: "2.5%" },
-  ]},
-  p16: { testDate: "2026-03-30", certNo: "COA-DSI-6024", analyst: "M. Acosta", tests: [
-    { name: "Identity (Mass Spec)", result: "Confirmed" },
-    { name: "Purity (HPLC)", result: "98.7%" },
-    { name: "Endotoxin (LAL)", result: "< 0.13 EU/mg" },
-    { name: "Moisture Content", result: "3.2%" },
-  ]},
-  p17: { testDate: "2026-04-23", certNo: "COA-TA1-9183", analyst: "J. Renner", tests: [
-    { name: "Identity (Mass Spec)", result: "Confirmed" },
-    { name: "Purity (HPLC)", result: "99.4%" },
-    { name: "Endotoxin (LAL)", result: "< 0.06 EU/mg" },
-    { name: "Moisture Content", result: "2.3%" },
-  ]},
-  p18: { testDate: "2026-01-15", certNo: "COA-KIS-4471", analyst: "M. Acosta", tests: [
-    { name: "Identity (Mass Spec)", result: "Confirmed" },
-    { name: "Purity (HPLC)", result: "98.8%" },
-    { name: "Endotoxin (LAL)", result: "< 0.11 EU/mg" },
-    { name: "Moisture Content", result: "3.0%" },
-  ]},
-  p19: { testDate: "2026-05-02", certNo: "COA-MOT-2786", analyst: "J. Renner", tests: [
-    { name: "Identity (Mass Spec)", result: "Confirmed" },
-    { name: "Purity (HPLC)", result: "99.0%" },
-    { name: "Endotoxin (LAL)", result: "< 0.09 EU/mg" },
-    { name: "Moisture Content", result: "2.7%" },
-  ]},
-  p20: { testDate: "2026-03-08", certNo: "COA-FOL-0639", analyst: "M. Acosta", tests: [
-    { name: "Identity (Mass Spec)", result: "Confirmed" },
-    { name: "Purity (HPLC)", result: "99.1%" },
-    { name: "Endotoxin (LAL)", result: "< 0.08 EU/mg" },
-    { name: "Moisture Content", result: "2.6%" },
-  ]},
-  p21: { testDate: "2026-05-27", certNo: "COA-RET-3318", analyst: "J. Renner", tests: [
-    { name: "Identity (Mass Spec)", result: "Confirmed" },
-    { name: "Purity (HPLC)", result: "99.0%" },
-    { name: "Endotoxin (LAL)", result: "< 0.09 EU/mg" },
-    { name: "Moisture Content", result: "2.7%" },
-  ]},
-};
 
 // Backend endpoint your server should expose to create a Stripe Checkout Session.
 // See server-example.js for a ready-to-deploy reference implementation.
@@ -1304,7 +1210,7 @@ function LabeledVial({ name, purity, width = 150 }) {
   );
 }
 
-function Header({ page, setPage, cartCount, userEmail, onLogout }) {
+function Header({ page, setPage, cartCount, userEmail, onLogout, onSignIn }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const go = (p) => { setPage(p); setMenuOpen(false); };
   // Lock background page scroll while the mobile menu is open.
@@ -1319,7 +1225,7 @@ function Header({ page, setPage, cartCount, userEmail, onLogout }) {
     ["about", "Standards"],
     ["calculator", "Calculator"],
     ["faq", "FAQ"],
-    ["batch", "Batch Lookup"],
+    ["batch", "Lot Lookup"],
     ["contact", "Contact"],
   ];
   return (
@@ -1344,11 +1250,13 @@ function Header({ page, setPage, cartCount, userEmail, onLogout }) {
               <ShoppingBag size={16} />
               {cartCount > 0 && <span style={{ color: "var(--gold-bright)" }}>{cartCount}</span>}
             </button>
-            {userEmail && (
-              <button className="lp-nav-link" onClick={onLogout} title={userEmail === "guest" ? "Exit preview" : `Signed in as ${userEmail}`} style={{ display: "flex", alignItems: "center", gap: 6, color: "var(--muted)" }}>
-                {userEmail === "guest" && <span style={{ fontSize: 11 }}>Preview</span>}
-                <LogOut size={14} />
-              </button>
+            {userEmail ? (
+              <>
+                <button className="lp-nav-link" onClick={() => go("account")} title={`Signed in as ${userEmail}`} aria-label="My account" style={{ display: "flex", alignItems: "center" }}><User size={17} /></button>
+                <button className="lp-nav-link" onClick={onLogout} title="Sign out" aria-label="Sign out" style={{ display: "flex", alignItems: "center", color: "var(--muted)" }}><LogOut size={14} /></button>
+              </>
+            ) : (
+              onSignIn && <button className="lp-nav-link" onClick={onSignIn} style={{ display: "flex", alignItems: "center", gap: 6 }}><User size={16} /> Sign in</button>
             )}
           </nav>
 
@@ -1371,10 +1279,13 @@ function Header({ page, setPage, cartCount, userEmail, onLogout }) {
               {label} <ChevronRight size={16} style={{ color: "var(--gold)" }} />
             </button>
           ))}
-          {userEmail && (
-            <button className="lp-mobile-link" onClick={() => { onLogout(); setMenuOpen(false); }} style={{ color: "var(--muted)" }}>
-              {userEmail === "guest" ? "Exit preview" : "Sign out"} <LogOut size={16} />
-            </button>
+          {userEmail ? (
+            <>
+              <button className="lp-mobile-link" onClick={() => go("account")}>My account <User size={16} style={{ color: "var(--gold)" }} /></button>
+              <button className="lp-mobile-link" onClick={() => { onLogout(); setMenuOpen(false); }} style={{ color: "var(--muted)" }}>Sign out <LogOut size={16} /></button>
+            </>
+          ) : (
+            onSignIn && <button className="lp-mobile-link" onClick={() => { onSignIn(); setMenuOpen(false); }}>Sign in / Create account <User size={16} style={{ color: "var(--gold)" }} /></button>
           )}
         </div>
       </div>
@@ -1382,7 +1293,7 @@ function Header({ page, setPage, cartCount, userEmail, onLogout }) {
   );
 }
 
-function Footer({ setPage }) {
+function Footer({ setPage, openAllCoas }) {
   return (
     <footer style={{ borderTop: "1px solid var(--line)", marginTop: 80 }}>
       <div style={{ maxWidth: 1600, margin: "0 auto", padding: "48px 28px 28px" }}>
@@ -1409,14 +1320,14 @@ function Footer({ setPage }) {
               <button className="lp-nav-link" onClick={() => setPage("terms")} style={{ textAlign: "left" }}>Terms of Service</button>
               <button className="lp-nav-link" onClick={() => setPage("privacy")} style={{ textAlign: "left" }}>Privacy Policy</button>
               <button className="lp-nav-link" onClick={() => setPage("shipping")} style={{ textAlign: "left" }}>Shipping &amp; Refunds</button>
-              <button className="lp-nav-link" onClick={() => { setSelectedProduct(null); setPage("coa"); }} style={{ textAlign: "left" }}>Certificates</button>
+              <button className="lp-nav-link" onClick={() => (openAllCoas ? openAllCoas() : setPage("coa"))} style={{ textAlign: "left" }}>Certificates</button>
               <button className="lp-nav-link" onClick={() => setPage("guide")} style={{ textAlign: "left" }}>Research Guide</button>
               <button className="lp-nav-link" onClick={() => setPage("status")} style={{ textAlign: "left" }}>Track Order</button>
               <button className="lp-nav-link" onClick={() => setPage("review")} style={{ textAlign: "left" }}>Write a Review</button>
               <button className="lp-nav-link" onClick={() => setPage("account")} style={{ textAlign: "left" }}>My Account</button>
               <button className="lp-nav-link" onClick={() => setPage("faq")} style={{ textAlign: "left" }}>FAQ</button>
               <button className="lp-nav-link" onClick={() => setPage("orders")} style={{ textAlign: "left" }}>My Orders</button>
-              <button className="lp-nav-link" onClick={() => setPage("batch")} style={{ textAlign: "left" }}>Batch Lookup</button>
+              <button className="lp-nav-link" onClick={() => setPage("batch")} style={{ textAlign: "left" }}>Lot Lookup</button>
             </div>
           </div>
           <div>
@@ -1425,8 +1336,6 @@ function Footer({ setPage }) {
               <button className="lp-nav-link" onClick={() => setPage("contact")} style={{ textAlign: "left" }}>Contact Us</button>
               <button className="lp-nav-link" onClick={() => setPage("ambassador")} style={{ textAlign: "left" }}>Affiliate Program</button>
               <button className="lp-nav-link" onClick={() => setPage("portal")} style={{ textAlign: "left" }}>Affiliate Portal</button>
-              <button className="lp-nav-link" onClick={() => setPage("owner")} style={{ textAlign: "left", opacity: 0.6 }}>Owner</button>
-              <button className="lp-nav-link" onClick={() => setPage("marketing")} style={{ textAlign: "left", opacity: 0.6 }}>Marketing</button>
               <p style={{ fontSize: 13, color: "var(--muted)" }}>{SITE_CONFIG.contactEmail}</p>
             </div>
           </div>
@@ -1467,15 +1376,15 @@ function Home({ setPage, addToCart, openProduct }) {
               Purity,<br /><span style={{ fontStyle: "italic", color: "var(--gold-bright)" }}>refined</span>.
             </h1>
             <p style={{ color: "var(--muted)", maxWidth: 468, margin: "0 0 34px", fontSize: 16.5, lineHeight: 1.75 }}>
-              A catalogued house of research peptides — every batch verified by HPLC and issued
-              with its own certificate of analysis.
+              A catalogued house of research peptides — HPLC lab-tested, with the lab
+              reports posted for you to check.
             </p>
             <div className="lp-hero-cta" style={{ marginBottom: 42 }}>
               <button className="lp-btn lp-btn-solid" onClick={() => setPage("shop")}>Enter the Catalog</button>
               <button className="lp-btn" onClick={() => setPage("guide")}>The Research Guide</button>
             </div>
             <div className="lp-hero-stats">
-              {[[String(PRODUCTS.length), "compounds catalogued"], ["\u2265 99%", "HPLC purity"], ["Every batch", "certificate on file"]].map(([n, l], idx) => (
+              {[[String(PRODUCTS.length), "compounds catalogued"], ["\u2265 98%", "HPLC purity, per lab report"], [String(Object.keys(LAB_REPORTS).length), "lab reports posted"]].map(([n, l], idx) => (
                 <div key={idx} style={{ display: "flex", flexDirection: "column", lineHeight: 1.1 }}>
                   <span className="lp-serif" style={{ fontSize: 23, color: "var(--cream)" }}>{n}</span>
                   <span style={{ fontSize: 11, color: "var(--muted)", letterSpacing: "0.03em", marginTop: 5 }}>{l}</span>
@@ -1911,9 +1820,9 @@ function Shop({ setPage, openProduct, addToCart, openCoa, recentlyViewed = [] })
     <div className="lp-fade lp-sh" style={{ maxWidth: 1240, margin: "0 auto", padding: "56px 24px 100px" }}>
       {/* centered catalog header */}
       <div style={{ textAlign: "center", marginBottom: 34 }}>
-        <span className="lp-sh-pill"><Beaker size={13} /> Independently Tested Catalog</span>
+        <span className="lp-sh-pill"><Beaker size={13} /> Lab-Tested Catalog</span>
         <h1 className="lp-serif lp-sh-title">Research Compounds</h1>
-        <p className="lp-sh-sub">Third-party tested and made in the USA. Open the certificate of analysis right from the product card.</p>
+        <p className="lp-sh-sub">HPLC lab-tested and made in the USA. Open the actual lab report right from the product card.</p>
       </div>
 
       {/* search */}
@@ -2101,7 +2010,7 @@ function ProductDetail({ productId, setPage, addToCart, openProduct, recentlyVie
       <div className="lp-detail-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 60 }}>
         <ProductGallery p={p} />
         <div>
-          <div className="lp-eyebrow" style={{ marginBottom: 10 }}>No. {p.no} · Batch {variant.batch}</div>
+          <div className="lp-eyebrow" style={{ marginBottom: 10 }}>No. {p.no}{LAB_REPORTS[p.id] ? ` · Lab lot ${LAB_REPORTS[p.id].lot}` : ""}</div>
           <h2 className="lp-serif" style={{ fontSize: 44, fontWeight: 400, marginBottom: 12 }}>{p.name}</h2>
           {reviewData.count > 0 && (
           <button
@@ -2365,23 +2274,17 @@ function ComparePage({ setPage, openProduct }) {
 
 function BatchLookup({ setPage, openProduct }) {
   const [query, setQuery] = useState("");
-  const [result, setResult] = useState(null);
+  const [results, setResults] = useState(null);
   const [searched, setSearched] = useState(false);
 
+  // Looks up a real lab lot number (as printed on the lab report) and returns
+  // every product whose posted report carries it.
   const lookup = () => {
     const q = query.trim().toUpperCase().replace(/\s+/g, "");
     setSearched(true);
-    if (!q) { setResult(null); return; }
-    // Match against each product's variant batch numbers (PREFIX-TAG) or the prefix.
-    let found = null;
-    for (const p of PRODUCTS) {
-      const variant = p.variants.find((v) => v.batch.toUpperCase() === q);
-      if (variant) { found = { product: p, variant }; break; }
-      if (p.batchPrefix.toUpperCase() === q || q.startsWith(p.batchPrefix.toUpperCase())) {
-        found = { product: p, variant: p.variants[0] }; break;
-      }
-    }
-    setResult(found);
+    if (!q) { setResults(null); return; }
+    const found = PRODUCTS.filter((p) => LAB_REPORTS[p.id] && LAB_REPORTS[p.id].lot.toUpperCase() === q);
+    setResults(found);
   };
 
   return (
@@ -2389,11 +2292,10 @@ function BatchLookup({ setPage, openProduct }) {
       <button className="lp-nav-link" onClick={() => setPage("home")} style={{ marginBottom: 24, display: "inline-flex", alignItems: "center", gap: 6 }}>
         <ChevronLeft size={14} /> Home
       </button>
-      <div className="lp-eyebrow" style={{ marginBottom: 10 }}>Verify</div>
-      <h1 className="lp-serif" style={{ fontSize: 34, fontWeight: 400, marginBottom: 14 }}>Batch lookup</h1>
+      <div className="lp-eyebrow" style={{ marginBottom: 10 }}>Lab reports</div>
+      <h1 className="lp-serif" style={{ fontSize: 34, fontWeight: 400, marginBottom: 14 }}>Lot lookup</h1>
       <p style={{ color: "var(--muted)", fontSize: 14.5, lineHeight: 1.8, marginBottom: 32 }}>
-        Enter the lot number printed on your vial label (e.g. <span style={{ color: "var(--cream)" }}>SMG-0741-B</span>)
-        to find the product and view its certificate of analysis.
+        Enter a lab lot number (e.g. <span style={{ color: "var(--cream)" }}>C73531</span>) to open the lab report for that lot.
       </p>
 
       <div style={{ display: "flex", gap: 10, marginBottom: 28, flexWrap: "wrap" }}>
@@ -2410,34 +2312,34 @@ function BatchLookup({ setPage, openProduct }) {
         </button>
       </div>
 
-      {searched && (
-        result ? (
-          <div style={{ border: "1px solid var(--gold)", padding: 28 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 18, color: "var(--gold-bright)" }}>
-              <Check size={18} /> <span style={{ fontSize: 14, letterSpacing: "0.04em", textTransform: "uppercase" }}>Batch Verified</span>
-            </div>
-            <div style={{ display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap" }}>
-              <div style={{ width: 90, flexShrink: 0 }}>
-                <ProductImg id={result.product.id} alt={result.product.name} style={{ width: "100%", height: "auto" }} fallback={<LabeledVial name={result.product.name} purity={result.product.purity} width={90} />} />
-              </div>
-              <div style={{ flex: 1, minWidth: 200 }}>
-                <div className="lp-serif" style={{ fontSize: 22, marginBottom: 6 }}>{result.product.name}</div>
-                <div style={{ fontSize: 13, color: "var(--muted)", marginBottom: 4 }}>Lot: <span style={{ color: "var(--cream)" }}>{result.variant.batch}</span></div>
-                <div style={{ fontSize: 13, color: "var(--muted)", marginBottom: 4 }}>Size: <span style={{ color: "var(--cream)" }}>{result.variant.size}</span></div>
-                <div style={{ fontSize: 13, color: "var(--muted)", marginBottom: 16 }}>Purity: <span style={{ color: "var(--cream)" }}>{result.product.purity} HPLC</span></div>
-                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                  <button className="lp-btn" onClick={() => openProduct(result.product.id)}>View Product</button>
-                  <button className="lp-btn lp-btn-solid" onClick={() => { openProduct(result.product.id); setPage("coa"); }}>View COA</button>
+      {searched && results && (
+        results.length > 0 ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            {results.map((p) => {
+              const r = LAB_REPORTS[p.id];
+              return (
+                <div key={p.id} style={{ border: "1px solid var(--gold)", borderRadius: 16, padding: 24 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14, color: "var(--gold-bright)" }}>
+                    <FileText size={17} /> <span style={{ fontSize: 13, letterSpacing: "0.04em", textTransform: "uppercase" }}>Lab report on file</span>
+                  </div>
+                  <div className="lp-serif" style={{ fontSize: 22, marginBottom: 8 }}>{p.name}</div>
+                  <div style={{ fontSize: 13, color: "var(--muted)", marginBottom: 4 }}>Lot: <span style={{ color: "var(--cream)" }}>{r.lot}</span></div>
+                  <div style={{ fontSize: 13, color: "var(--muted)", marginBottom: 4 }}>Tested by: <span style={{ color: "var(--cream)" }}>{labLabel(r)}</span></div>
+                  <div style={{ fontSize: 13, color: "var(--muted)", marginBottom: 16 }}>Purity: <span style={{ color: "var(--cream)" }}>{r.purity} ({r.method})</span></div>
+                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                    <button className="lp-btn" onClick={() => openProduct(p.id)}>View Product</button>
+                    <button className="lp-btn lp-btn-solid" onClick={() => { openProduct(p.id); setPage("coa"); }}>Open Report</button>
+                  </div>
                 </div>
-              </div>
-            </div>
+              );
+            })}
           </div>
         ) : (
-          <div style={{ border: "1px solid var(--line)", padding: 28, textAlign: "center" }}>
+          <div style={{ border: "1px solid var(--line)", borderRadius: 16, padding: 28, textAlign: "center" }}>
             <AlertCircle size={22} color="var(--muted)" style={{ marginBottom: 10 }} />
-            <div className="lp-serif" style={{ fontSize: 18, marginBottom: 8 }}>No matching batch found</div>
+            <div className="lp-serif" style={{ fontSize: 18, marginBottom: 8 }}>No posted report for that lot</div>
             <p style={{ color: "var(--muted)", fontSize: 13.5, lineHeight: 1.7 }}>
-              Double-check the lot number on your label. If it still doesn't match, contact us and we'll verify it for you.
+              Check the number and try again. If it still doesn't match, contact us with the number on your vial and we'll send the report.
             </p>
             <button className="lp-btn" onClick={() => setPage("contact")} style={{ marginTop: 16 }}>Contact Support</button>
           </div>
@@ -2447,62 +2349,54 @@ function BatchLookup({ setPage, openProduct }) {
   );
 }
 
-
 function CertificateOfAnalysis({ productId, setPage, openCoa }) {
-  // No product selected -> show the full gallery of every available certificate.
+  // No product selected -> gallery of every lab report actually posted.
   if (!productId) {
-    const withCoa = PRODUCTS.filter((x) => PRODUCT_COA[x.id]);
+    const withCoa = PRODUCTS.filter((x) => PRODUCT_COA[x.id] && LAB_REPORTS[x.id]);
     return (
       <div className="lp-fade" style={{ maxWidth: 1100, margin: "0 auto", padding: "60px 28px 100px" }}>
         <div className="lp-eyebrow" style={{ marginBottom: 10 }}>Documentation</div>
         <h1 className="lp-serif" style={{ fontSize: 34, fontWeight: 400, marginBottom: 12 }}>Certificates of Analysis</h1>
         <p style={{ color: "var(--muted)", fontSize: 15, lineHeight: 1.8, marginBottom: 8, maxWidth: 640 }}>
-          Every compound ships with a batch-specific certificate reporting its identity and HPLC purity.
-          Select a compound to view its certificate.
+          These are the lab reports for the lots we tested, shown exactly as the lab issued them.
+          Select a compound to open its report.
         </p>
-        <p style={{ color: "var(--muted)", fontSize: 12.5, marginBottom: 36 }}>{withCoa.length} certificates available</p>
+        <p style={{ color: "var(--muted)", fontSize: 12.5, marginBottom: 36 }}>{withCoa.length} reports posted</p>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 16 }}>
-          {withCoa.map((x) => (
-            <button key={x.id} onClick={() => (openCoa ? openCoa(x.id) : setPage("coa"))}
-              style={{ textAlign: "left", background: "var(--panel)", border: "1px solid var(--line)", padding: "18px 18px 16px", cursor: "pointer", transition: "border-color 0.2s ease" }}
-              onMouseEnter={(e) => { e.currentTarget.style.borderColor = "var(--gold)"; }}
-              onMouseLeave={(e) => { e.currentTarget.style.borderColor = "var(--line)"; }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-                <FileText size={16} color="var(--gold)" />
-                <span style={{ fontSize: 10.5, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--muted)" }}>No. {x.no}</span>
-              </div>
-              <div className="lp-serif" style={{ fontSize: 18, color: "var(--cream)", marginBottom: 4 }}>{x.name}</div>
-              <div style={{ fontSize: 12, color: "var(--gold)" }}>≥ {x.purity} HPLC</div>
-              <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 10, display: "flex", alignItems: "center", gap: 5 }}>
-                View certificate →
-              </div>
-            </button>
-          ))}
+          {withCoa.map((x) => {
+            const r = LAB_REPORTS[x.id];
+            return (
+              <button key={x.id} onClick={() => (openCoa ? openCoa(x.id) : setPage("coa"))}
+                style={{ textAlign: "left", background: "var(--panel)", border: "1px solid var(--line)", borderRadius: 16, padding: "18px 18px 16px", cursor: "pointer", transition: "border-color 0.2s ease", fontFamily: "inherit" }}
+                onMouseEnter={(e) => { e.currentTarget.style.borderColor = "var(--gold)"; }}
+                onMouseLeave={(e) => { e.currentTarget.style.borderColor = "var(--line)"; }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+                  <FileText size={16} color="var(--gold)" />
+                  <span style={{ fontSize: 10.5, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--muted)" }}>Lot {r.lot}</span>
+                </div>
+                <div className="lp-serif" style={{ fontSize: 18, color: "var(--cream)", marginBottom: 4 }}>{x.name}</div>
+                <div style={{ fontSize: 12, color: "var(--gold)" }}>{r.purity} HPLC</div>
+                <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 4 }}>{labLabel(r)}</div>
+                <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 10 }}>View report →</div>
+              </button>
+            );
+          })}
         </div>
       </div>
     );
   }
   const p = PRODUCTS.find((x) => x.id === productId) || PRODUCTS[0];
-  const coa = COA_DATA[p.id] || {
-    testDate: "2026-05-01",
-    certNo: `COA-${p.batchPrefix}`,
-    analyst: "J. Renner",
-    tests: [
-      { name: "Identity (Mass Spec)", result: "Confirmed" },
-      { name: "Purity (HPLC)", result: p.purity },
-      { name: "Endotoxin (LAL)", result: "< 0.10 EU/mg" },
-      { name: "Moisture Content", result: "2.8%" },
-    ],
-  };
+  const r = LAB_REPORTS[p.id];
+  const hasImage = !!PRODUCT_COA[p.id];
 
   return (
-    <div className="lp-fade" style={{ maxWidth: 760, margin: "0 auto", padding: "60px 28px 100px" }}>
+    <div className="lp-fade" style={{ maxWidth: 820, margin: "0 auto", padding: "60px 28px 100px" }}>
       <button className="lp-nav-link" style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 36 }} onClick={() => setPage("product")}>
         <ChevronLeft size={14} /> Back to {p.name}
       </button>
 
-      <div style={{ border: "1px solid var(--line)", padding: "40px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 28 }}>
+      <div style={{ border: "1px solid var(--line)", borderRadius: 20, padding: "36px 36px 30px", background: "var(--panel)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 24 }}>
           <div>
             <div className="lp-eyebrow" style={{ marginBottom: 8 }}>Certificate of Analysis</div>
             <h2 className="lp-serif" style={{ fontSize: 30 }}>{p.name}</h2>
@@ -2510,31 +2404,38 @@ function CertificateOfAnalysis({ productId, setPage, openCoa }) {
           <FileText size={26} color="var(--gold)" />
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 30 }}>
-          <Row label="Certificate No." value={coa.certNo} />
-          <Row label="Lot No." value={p.batchPrefix} />
-          <Row label="Test Date" value={coa.testDate} />
-          <Row label="Analyst" value={coa.analyst} />
-          <Row label="Available Sizes" value={p.variants.map((v) => v.size.replace(" / vial", "")).join(" · ")} />
-          <Row label="Form" value={p.form} />
-        </div>
-
-        <hr className="lp-hairline" style={{ marginBottom: 26 }} />
-
-        <div className="lp-eyebrow" style={{ marginBottom: 16 }}>Test Results</div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: 30 }}>
-          {coa.tests.map((t, i) => (
-            <div key={i} style={{ display: "flex", justifyContent: "space-between", fontSize: 14, paddingBottom: 10, borderBottom: i < coa.tests.length - 1 ? "1px solid var(--line)" : "none" }}>
-              <span style={{ color: "var(--muted)" }}>{t.name}</span>
-              <span style={{ color: "var(--gold-bright)" }}>{t.result}</span>
+        {r && hasImage ? (
+          <>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 24 }}>
+              <Row label="Tested by" value={labLabel(r)} />
+              <Row label="Lot No." value={r.lot} />
+              <Row label="Method" value={r.method} />
+              <Row label="Purity" value={r.purity} />
             </div>
-          ))}
-        </div>
+            <p style={{ fontSize: 12.5, color: "var(--muted)", lineHeight: 1.7, marginBottom: 18 }}>
+              The figures above are copied from the report below. The report is the original document — read it there.
+            </p>
+            <a href={productCoaSrc(p.id)} target="_blank" rel="noopener noreferrer" style={{ display: "block", background: "#fff", borderRadius: 10, overflow: "hidden" }}>
+              <img src={productCoaSrc(p.id)} alt={`${p.name} lab report, lot ${r.lot}`} style={{ width: "100%", height: "auto", display: "block" }} />
+            </a>
+            <div style={{ marginTop: 12, fontSize: 12.5 }}>
+              <a href={productCoaSrc(p.id)} target="_blank" rel="noopener noreferrer" style={{ color: "var(--gold-bright)" }}>Open full-size report ↗</a>
+            </div>
+          </>
+        ) : (
+          <div style={{ padding: "26px 0 6px" }}>
+            <p style={{ color: "var(--cream)", fontSize: 15, lineHeight: 1.7, marginBottom: 10 }}>
+              The lab report for this compound isn't posted yet.
+            </p>
+            <p style={{ color: "var(--muted)", fontSize: 13.5, lineHeight: 1.7, marginBottom: 20 }}>
+              Contact us and we'll send the certificate for the current lot.
+            </p>
+            <button className="lp-btn" onClick={() => setPage("contact")}>Request the report</button>
+          </div>
+        )}
 
-        <p style={{ fontSize: 11.5, color: "var(--muted)", lineHeight: 1.7 }}>
-          This certificate confirms in-house and third-party analytical testing for the source lot listed above.
-          All vial sizes for this compound are aliquoted from this lot. For laboratory research use only —
-          not for human or animal use.
+        <p style={{ fontSize: 11.5, color: "var(--muted)", lineHeight: 1.7, marginTop: 26 }}>
+          For laboratory research use only — not for human or animal use.
         </p>
       </div>
     </div>
@@ -3700,17 +3601,17 @@ function Success({ setPage, clearCart }) {
 
 // ── Standards page ─────────────────────────────────────────────────────────
 // The credibility page for a chemical supplier. Every claim below restates
-// something the site already commits to (third-party HPLC, >=99% purity,
-// per-batch COA, cold-chain, unmarked packaging) or something structurally
+// something the site can back with a posted lab report (HPLC purity >= 98%,
+// posted lab reports, cold-chain, unmarked packaging) or something structurally
 // true (batch prefixes, PubChem-verified published specs). Nothing new is
 // invented here — an unverifiable claim on this page would undo its purpose.
 const STANDARD_SECTIONS = [
   {
     title: "Two tests, not one",
     body: [
-      "Purity is measured by third-party High-Performance Liquid Chromatography before a compound is listed. HPLC separates a sample into its components and reports each as a proportion of total peak area, which is what a purity percentage actually means.",
-      "Purity alone doesn't establish identity. Mass spectrometry is used alongside it to confirm the observed mass matches the compound's expected molecular weight — that the material is the molecule named, not merely a pure something. A sample can be 99% pure and still be the wrong compound.",
-      "Our listing threshold is 99%. Every compound in the catalogue is at or above it, and each product page states its own figure rather than a blanket claim.",
+      "Purity is measured by High-Performance Liquid Chromatography (HPLC), which separates a sample into its components and reports each as a proportion of total peak area — that is what a purity percentage actually means. Most of our posted reports come from Vanguard Laboratory, an independent ISO/IEC 17025-accredited lab, and every report names who did the testing.",
+      "Purity alone doesn't establish identity — a sample can be 99% pure and still be the wrong compound. Each product page links the actual lab report for the lot we tested, so you can see exactly which tests were run and what they found.",
+      "Every posted lab report shows HPLC purity of 98% or higher. Each product page states its own figure, copied from its report, rather than a blanket claim.",
       "Compounds are compounded and third-party tested in the United States.",
     ],
   },
@@ -3718,8 +3619,8 @@ const STANDARD_SECTIONS = [
     title: "The certificate travels with the batch",
     body: [
       "A certificate of analysis is a per-batch record, not a general document. It identifies the lot, states the analytical methods used, and reports the measured purity and observed mass for that specific production run.",
-      "Every product carries a batch reference, and the number printed on your vial is the number on its certificate. If those two don't match, the certificate is telling you about different material — which is why we ask you to check them against each other rather than take the pairing on trust.",
-      "Certificates are available for every batch number we list.",
+      "Each product page shows the lab lot number its report covers. You can look up any lot number on the Batch Lookup page and open the report itself. If you want the report for the lot your vial came from, contact us with the number on the vial.",
+      "Where a compound has no report posted yet, its page says so rather than showing a placeholder.",
     ],
   },
   {
@@ -3752,7 +3653,7 @@ function About({ setPage }) {
   return (
     <div className="lp-fade" style={{ maxWidth: 820, margin: "0 auto", padding: "64px 28px 100px" }}>
       <div className="lp-eyebrow" style={{ marginBottom: 10 }}>Standards</div>
-      <h1 className="lp-serif" style={{ fontSize: 34, fontWeight: 400, marginBottom: 14 }}>How every batch is verified</h1>
+      <h1 className="lp-serif" style={{ fontSize: 34, fontWeight: 400, marginBottom: 14 }}>How we verify what we sell</h1>
       <p style={{ color: "var(--muted)", fontSize: 15, lineHeight: 1.85, marginBottom: 14 }}>
         Anyone can claim purity. What follows is what we actually test, what we publish, how you can
         check it yourself, and — equally — what we refuse to do.
@@ -3856,7 +3757,7 @@ function Calculator({ setPage }) {
   );
 }
 
-function AuthGate({ onAuthenticated }) {
+function AuthGate({ onAuthenticated, onClose }) {
   const [mode, setMode] = useState("signup"); // signup | login
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -3945,13 +3846,15 @@ function AuthGate({ onAuthenticated }) {
   };
 
   return (
-    <div className="lp-root" style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+    <div className="lp-root" role="dialog" aria-modal="true" aria-label="Sign in or create an account" style={{ position: "fixed", inset: 0, zIndex: 90, minHeight: "100vh", overflowY: "auto", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, background: "rgba(6,4,3,0.97)" }}>
+      {onClose && <button onClick={onClose} aria-label="Close" style={{ position: "fixed", top: 18, right: 18, background: "none", border: "none", color: "var(--muted)", cursor: "pointer", padding: 8 }}><X size={22} /></button>}
       <div className="lp-fade" style={{ width: "100%", maxWidth: 420 }}>
         <div style={{ textAlign: "center", marginBottom: 36 }}>
           <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}>
             <img src={LOGO_SRC} alt="Luxury Peps" style={{ width: "82%", maxWidth: 340, height: "auto" }} />
           </div>
-          <div className="lp-eyebrow">Members-Only Catalog</div>
+          <div className="lp-eyebrow">Your Account</div>
+          <p style={{ color: "var(--muted)", fontSize: 13, lineHeight: 1.6, marginTop: 10 }}>Optional — sign in to track orders and reorder in one tap.</p>
         </div>
 
         <div style={{ display: "flex", border: "1px solid var(--line)", marginBottom: 28 }}>
@@ -4027,11 +3930,11 @@ function AuthGate({ onAuthenticated }) {
         </form>
 
         <button
-          onClick={() => onAuthenticated("guest")}
+          onClick={() => (onClose ? onClose() : onAuthenticated("guest"))}
           className="lp-nav-link"
           style={{ display: "block", width: "100%", textAlign: "center", marginTop: 18, color: "var(--muted)" }}
         >
-          Skip for now (preview only)
+          Continue browsing
         </button>
 
         <p style={{ fontSize: 11, color: "var(--muted)", lineHeight: 1.7, marginTop: 24, textAlign: "center" }}>
@@ -4263,7 +4166,7 @@ function ShippingRefundPage({ setPage }) {
 
 const FAQ_ITEMS = [
   { q: "Are these products for human use?", a: "No. Every product is sold strictly for laboratory and research use only. They are not drugs, supplements, or foods, and are not intended for human or animal consumption. We do not provide dosing or administration guidance of any kind." },
-  { q: "Do you provide a Certificate of Analysis (COA)?", a: "Yes. Every batch is tested by third-party HPLC analysis, and a lot-specific Certificate of Analysis is available for each product. You can view it from any product page or via the batch-lookup on the COA page." },
+  { q: "Do you provide a Certificate of Analysis (COA)?", a: "Yes. Lab reports are posted for most products — open one from the \"View COA\" button on any product card, or enter a lot number on the Lot Lookup page. If a product's report isn't posted yet, contact us and we'll send it." },
   { q: "How should compounds be stored?", a: "Lyophilized powder should be stored at −20°C, protected from light. Once reconstituted, follow standard laboratory cold-storage handling. Storage details are listed on each product page and label." },
   { q: "How fast do orders ship?", a: "Orders are typically processed within 1–2 business days, with tracking provided once shipped. Standard delivery is estimated at 3–7 business days. See our Shipping & Refund Policy for full details." },
   { q: "Is shipping discreet?", a: "Yes. Orders are shipped in unmarked packaging with appropriate handling to preserve product integrity in transit." },
@@ -6756,8 +6659,8 @@ function SpecTable({ p }) {
       </div>
       <p style={{ fontSize: 12.5, color: "var(--muted)", marginBottom: 20, lineHeight: 1.7 }}>
         {chem
-          ? "Analytical identity for this compound. Batch-specific purity is reported on the certificate of analysis shipped with your vial."
-          : "Batch-specific analytical data for this item is reported on the certificate of analysis shipped with your vial."}
+          ? "Analytical identity for this compound. Measured purity is on its lab report — open it from Certificate of Analysis."
+          : "Analytical data for this item is on its lab report, where one is posted — or contact us for it."}
       </p>
 
       <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13.5 }}>
@@ -6896,7 +6799,7 @@ function ResearchGuide({ setPage }) {
 }
 
 // ── Account: server-side order history + one-tap reorder ───────────────────
-function AccountPage({ setPage, addToCart, userEmail }) {
+function AccountPage({ setPage, addToCart, userEmail, onSignIn }) {
   const [orders, setOrders] = useState(null);   // null = loading
   const [error, setError] = useState("");
   const [added, setAdded] = useState("");
@@ -6949,7 +6852,10 @@ function AccountPage({ setPage, addToCart, userEmail }) {
       {orders && error === "signin" && (
         <div style={{ border: "1px solid var(--line)", padding: "26px 22px", textAlign: "center" }}>
           <p style={{ color: "var(--muted)", fontSize: 13.5, marginBottom: 16 }}>Sign in to view your order history and reorder in one tap.</p>
-          <button className="lp-btn lp-btn-solid" onClick={() => setPage("orders")}>View orders on this device</button>
+          <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
+            {onSignIn && <button className="lp-btn lp-btn-solid" onClick={onSignIn}>Sign in / Create account</button>}
+            <button className="lp-btn" onClick={() => setPage("orders")}>View orders on this device</button>
+          </div>
         </div>
       )}
       {orders && error === "preview" && (
@@ -7216,6 +7122,7 @@ function LuxuryPeps() {
   const [userEmail, setUserEmail] = useState(null);
   const [ageOk, setAgeOk] = useState(null); // null = checking, true/false = decided
   const [ageDeclined, setAgeDeclined] = useState(false);
+  const [showAuth, setShowAuth] = useState(false); // optional sign-in / register overlay
 
   useEffect(() => {
     (async () => {
@@ -7262,8 +7169,8 @@ function LuxuryPeps() {
     <>
       {FONTS}
       {!authChecked && <div className="lp-root" style={{ minHeight: "100vh" }} />}
-      {authChecked && !userEmail && <AuthGate onAuthenticated={(email) => setUserEmail(email)} />}
-      {authChecked && userEmail && <LuxuryPepsStore userEmail={userEmail} onLogout={handleLogout} />}
+      {authChecked && <LuxuryPepsStore userEmail={userEmail && userEmail !== "guest" ? userEmail : null} onLogout={handleLogout} onSignIn={() => setShowAuth(true)} />}
+      {showAuth && <AuthGate onAuthenticated={(email) => { setUserEmail(email); setShowAuth(false); }} onClose={() => setShowAuth(false)} />}
       {ageOk === false && <AgeGate onConfirm={confirmAge} declined={ageDeclined} onDecline={() => setAgeDeclined(true)} />}
     </>
   );
@@ -7528,7 +7435,7 @@ ${catalogContext}`;
   );
 }
 
-function LuxuryPepsStore({ userEmail, onLogout }) {
+function LuxuryPepsStore({ userEmail, onLogout, onSignIn }) {
   // Derive the initial page from the URL path so private pages like /marketing,
   // /owner and /portal can be opened directly by typing the address — they have
   // no public menu links. Falls back to home for "/" or anything unknown.
@@ -7566,7 +7473,7 @@ function LuxuryPepsStore({ userEmail, onLogout }) {
       cart: "Cart", checkout: "Checkout", success: "Order Confirmed", orders: "My Orders", about: "Standards",
       calculator: "Concentration Calculator", coa: "Certificate of Analysis",
       terms: "Terms of Service", privacy: "Privacy Policy", shipping: "Shipping & Refunds",
-      faq: "FAQ", contact: "Contact", ambassador: "Affiliate Program", portal: "Affiliate Portal", owner: "Owner", batch: "Batch Lookup", compare: "Compare",
+      faq: "FAQ", contact: "Contact", ambassador: "Affiliate Program", portal: "Affiliate Portal", owner: "Owner", batch: "Lot Lookup", compare: "Compare",
     };
     const suffix = titles[page] || "";
     if (typeof document !== "undefined") {
@@ -7576,6 +7483,7 @@ function LuxuryPepsStore({ userEmail, onLogout }) {
 
   useEffect(() => {
     let timer;
+    let onLeave = null;
     (async () => {
       try {
         const seen = await window.storage.get("newsletterPromptSeen", false);
@@ -7583,9 +7491,18 @@ function LuxuryPepsStore({ userEmail, onLogout }) {
       } catch (_) {
         // not seen yet — fall through and show it
       }
-      timer = setTimeout(() => setShowNewsletter(true), 3500);
+      // Ask after 30 seconds of browsing, or sooner if a desktop visitor heads
+      // for the tab bar to leave — never the moment the page opens.
+      const showOnce = () => {
+        clearTimeout(timer);
+        if (onLeave) document.removeEventListener("mouseout", onLeave);
+        setShowNewsletter(true);
+      };
+      timer = setTimeout(showOnce, 30000);
+      onLeave = (e) => { if (e.clientY <= 0 && !e.relatedTarget) showOnce(); };
+      document.addEventListener("mouseout", onLeave);
     })();
-    return () => clearTimeout(timer);
+    return () => { clearTimeout(timer); if (onLeave) document.removeEventListener("mouseout", onLeave); };
   }, []);
 
   const dismissNewsletter = async () => {
@@ -7617,7 +7534,7 @@ function LuxuryPepsStore({ userEmail, onLogout }) {
     setRecentlyViewed((prev) => [id, ...prev.filter((x) => x !== id)].slice(0, 6));
     setPage("product");
     track("product_view", id);
-    { const prod = PRODUCTS.find((x) => x.id === id); if (prod) ttrack("ViewContent", [{ id: prod.id, name: prod.name }], minPrice(prod)); }
+    { const prod = PRODUCTS.find((x) => x.id === id); if (prod) ttrack("ViewContent", [{ id: prod.id, name: prod.name }], Math.min(...prod.variants.map((v) => v.price))); }
   };
   // One page_view per screen the visitor lands on; checkout_start when they
   // reach checkout, which is what makes the drop-off number meaningful.
@@ -7644,7 +7561,7 @@ function LuxuryPepsStore({ userEmail, onLogout }) {
           </div>
         </div>
       )}
-      <Header page={page} setPage={setPage} cartCount={cartCount} userEmail={userEmail} onLogout={onLogout} />
+      <Header page={page} setPage={setPage} cartCount={cartCount} userEmail={userEmail} onLogout={onLogout} onSignIn={onSignIn} />
       {page === "home" && <Home setPage={setPage} addToCart={addToCart} openProduct={openProduct} />}
       {page === "shop" && <Shop setPage={setPage} openProduct={openProduct} addToCart={addToCart} openCoa={openCoa} recentlyViewed={recentlyViewed} />}
       {page === "product" && <ProductDetail productId={selectedProduct} setPage={setPage} addToCart={addToCart} openProduct={openProduct} recentlyViewed={recentlyViewed} />}
@@ -7653,7 +7570,7 @@ function LuxuryPepsStore({ userEmail, onLogout }) {
       {page === "checkout" && <Checkout cart={cart} setPage={setPage} addToCart={addToCart} />}
       {page === "success" && <Success setPage={setPage} clearCart={clearCart} />}
       {page === "orders" && <Orders setPage={setPage} />}
-      {page === "account" && <AccountPage setPage={setPage} addToCart={addToCart} userEmail={userEmail} />}
+      {page === "account" && <AccountPage setPage={setPage} addToCart={addToCart} userEmail={userEmail} onSignIn={onSignIn} />}
       {page === "status" && <OrderStatusPage setPage={setPage} />}
       {page === "review" && <WriteReviewPage setPage={setPage} />}
       {page === "guide" && <ResearchGuide setPage={setPage} />}
@@ -7678,7 +7595,7 @@ function LuxuryPepsStore({ userEmail, onLogout }) {
           <button className="lp-btn lp-btn-solid" onClick={() => setPage("home")}>Return Home</button>
         </div>
       )}
-      <Footer setPage={setPage} />
+      <Footer setPage={setPage} openAllCoas={openAllCoas} />
       <ChatWidget />
       {showNewsletter && (
         <NewsletterPopup
