@@ -637,7 +637,7 @@ const usd2 = (dollars) => Number(dollars).toFixed(2);      // 45      -> "45.00"
 const cents2 = (cents) => (Number(cents) / 100).toFixed(2); // 8550   -> "85.50"
 
 const FREE_SHIP_THRESHOLD = 150;
-const FREE_WATER_THRESHOLD = 150; // free bacteriostatic water at/above this subtotal (matches backend)
+const FREE_WATER_THRESHOLD = 100; // free bacteriostatic water at/above this subtotal (matches backend)
 const FLAT_SHIP = 12;
 
 // Pre-built bundle / stack kits. These are a convenience only: adding a kit
@@ -5098,7 +5098,7 @@ function MarketingPortal({ setPage }) {
         <h2 className="lp-serif" style={{ fontSize: 21, marginBottom: 6 }}>Site banner</h2>
         <p style={{ color: "var(--muted)", fontSize: 12.5, marginBottom: 16 }}>The announcement bar across the top of the site. Turn it on and set the message.</p>
         <div style={{ border: "1px solid var(--line)", padding: 18 }}>
-          <textarea value={bannerText} onChange={(e) => setBannerText(e.target.value)} maxLength={200} placeholder="e.g. Free bacteriostatic water on orders over $150 — this week only." rows={2} style={{ width: "100%", fontSize: 13.5, padding: "10px 12px", resize: "vertical", marginBottom: 12 }} />
+          <textarea value={bannerText} onChange={(e) => setBannerText(e.target.value)} maxLength={200} placeholder="e.g. Free bacteriostatic water on orders over $100 — this week only." rows={2} style={{ width: "100%", fontSize: 13.5, padding: "10px 12px", resize: "vertical", marginBottom: 12 }} />
           <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
             <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, cursor: "pointer" }}>
               <input type="checkbox" checked={bannerOn} onChange={(e) => setBannerOn(e.target.checked)} /> Show banner on the site
@@ -5972,7 +5972,7 @@ function OwnerPortal({ setPage }) {
             A message shown across the top of every page. Leave the toggle off to hide it.
           </p>
           <input value={bannerText} onChange={(e) => setBannerText(e.target.value)} maxLength={200}
-            placeholder="e.g. Free bacteriostatic water on orders over $150"
+            placeholder="e.g. Free bacteriostatic water on orders over $100"
             style={{ width: "100%", fontSize: 13.5, padding: "10px 12px", marginBottom: 10 }} />
           <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
             <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, cursor: "pointer" }}>
