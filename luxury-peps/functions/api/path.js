@@ -20,7 +20,7 @@ const qtyDiscountPct = (q) => { for (const b of QTY_BREAKS) if (q >= b.min) retu
 const FREE_SHIP = 15000, FLAT_SHIP = 1200;
 // Bump when this file changes. Surfaced in owner Diagnostics so you can confirm
 // which version of the backend is actually deployed.
-const BACKEND_VERSION = "2026-12-20.7";
+const BACKEND_VERSION = "2026-12-20.8";
 // Owner notifications go here. Prefer the OWNER_EMAIL environment variable, but
 // fall back to the business address so a missing variable can never silently
 // swallow order, contact, application, payout, and review notifications.
@@ -285,6 +285,51 @@ async function sendEmail(env, { to, subject, html }, db) {
   return out;
 }
 
+// ── Review requests ──────────────────────────────────────────────────────
+// Customers get ONE email asking for a review, REVIEW_REQUEST_DAYS after their
+// order is marked shipped. Pages Functions have no scheduler, so the check
+// piggybacks on ordinary site traffic (/api/stock), runs in the background,
+// and at most once an hour. Turn it off by setting REVIEW_EMAILS=off.
+const REVIEW_REQUEST_DAYS = 7;
+const REVIEW_REQUEST_LOOKBACK_DAYS = 30;   // never email about orders shipped longer ago than this
+function reviewLink(origin, reference) { return origin + "/review?review=" + encodeURIComponent(reference); }
+function reviewRequestEmail(origin, reference) {
+  const link = reviewLink(origin, reference);
+  return {
+    subject: "How was your Luxury Peps order? Leave a review",
+    html: `<div style="font-family:Arial,sans-serif;max-width:520px;color:#1a1a1a">
+      <h2 style="margin:0 0 10px">How did we do?</h2>
+      <p style="line-height:1.6">Thanks again for your order <strong>${esc(reference)}</strong>. If your compounds arrived in good order, a short review would mean a lot — and it helps other researchers buy with confidence.</p>
+      <p style="margin:22px 0"><a href="${link}" style="background:#B08243;color:#0A0705;padding:12px 22px;text-decoration:none;border-radius:4px;font-weight:600;display:inline-block">Leave a review</a></p>
+      <p style="font-size:12px;color:#666;line-height:1.5">Reviews cover product quality, purity against the certificate of analysis, packaging, and shipping — not any human use. They're published only from verified purchases. You're receiving this one-time email because you placed an order at luxurypeps.com.</p>
+    </div>`,
+  };
+}
+async function sendDueReviewRequests(env, db, origin) {
+  if (String(env.REVIEW_EMAILS || "").toLowerCase() === "off" || !env.RESEND_API_KEY) return;
+  // One sweep per hour across all visitors: whoever wins this update runs it.
+  const now = Date.now();
+  await db.run("insert or ignore into app_settings (k, v) values ('review_sweep_at', '0')");
+  const claim = await db.run("update app_settings set v=?, updated_at=datetime('now') where k='review_sweep_at' and cast(v as integer) < ?", String(now), now - 3600 * 1000);
+  if (!claim || !claim.meta || !claim.meta.changes) return;
+  const due = await db.all(
+    `select reference, email from orders
+      where status='shipped' and email is not null and email<>'' and coalesce(archived,0)=0
+        and review_requested_at is null
+        and shipped_at <= datetime('now', ?) and shipped_at >= datetime('now', ?)
+        and not exists (select 1 from reviews r where r.order_ref = orders.reference)
+      order by shipped_at limit 25`,
+    `-${REVIEW_REQUEST_DAYS} days`, `-${REVIEW_REQUEST_LOOKBACK_DAYS} days`);
+  for (const o of due) {
+    // Mark first, so two overlapping sweeps can never email the same order twice.
+    const mark = await db.run("update orders set review_requested_at=datetime('now') where reference=? and review_requested_at is null", o.reference);
+    if (!mark || !mark.meta || !mark.meta.changes) continue;
+    const msg = reviewRequestEmail(origin, o.reference);
+    const res = await sendEmail(env, { to: o.email, subject: msg.subject, html: msg.html }, db);
+    if (!res || !res.ok) await db.run("update orders set review_requested_at=null where reference=?", o.reference); // retry next hour
+  }
+}
+
 // ── D1 helpers ───────────────────────────────────────────────────────────
 function makeDB(env) {
   const D = env.DB;
@@ -320,6 +365,7 @@ async function ensureSchema(db) {
   await t("alter table orders add column promo_discount_cents integer not null default 0");
   await t("alter table orders add column tracking text");
   await t("alter table orders add column shipped_at text");
+  await t("alter table orders add column review_requested_at text");
   await t("alter table ambassadors add column discount_pct real not null default 0.10");
   await t("alter table orders add column anet_trans_id text");
   await t("create table if not exists promos (code text primary key, kind text not null default 'pct', value integer not null default 0, active integer not null default 1, expires_at text, max_uses integer, uses integer not null default 0, created_at text not null default (datetime('now')))");
@@ -535,6 +581,7 @@ export async function onRequest(context) {
     // absent, and the storefront treats absent as "sell normally" — so an empty
     // table or a failed request can never mark the catalog sold out.
     if (path === "/api/stock" && method === "GET") {
+      if (context.waitUntil) context.waitUntil(sendDueReviewRequests(env, db, new URL(request.url).origin).catch(() => {}));
       const rows = await db.all("select product_id, count from inventory where count is not null");
       const stock = {};
       for (const r of rows) stock[r.product_id] = Math.max(0, Number(r.count) || 0);
@@ -766,7 +813,7 @@ export async function onRequest(context) {
         await sendEmail(env, {
           to: order.email,
           subject: `Your Luxury Peps order ${order.reference} has shipped`,
-          html: `<div style="font-family:Arial,sans-serif;max-width:520px"><h2 style="margin:0 0 6px">Your order is on the way</h2><p>Good news — order <b>${order.reference}</b> has shipped.</p>${tracking ? `<p style="background:#faf7f2;border:1px solid #e6ddcd;padding:10px 12px;border-radius:6px"><b>Tracking number:</b> ${esc(tracking)}</p>` : ""}<p>Once it arrives, we'd be glad to hear how the material and documentation held up: <a href="${new URL(request.url).origin}/?review=${encodeURIComponent(order.reference)}">leave a review</a>.</p><p style="color:#666;font-size:13px">Reviews cover product quality, purity against the certificate of analysis, packaging, and shipping — not any human use.</p><p>Thank you for your order.</p></div>`,
+          html: `<div style="font-family:Arial,sans-serif;max-width:520px"><h2 style="margin:0 0 6px">Your order is on the way</h2><p>Good news — order <b>${order.reference}</b> has shipped.</p>${tracking ? `<p style="background:#faf7f2;border:1px solid #e6ddcd;padding:10px 12px;border-radius:6px"><b>Tracking number:</b> ${esc(tracking)}</p>` : ""}<p>Once it arrives, we'd be glad to hear how the material and documentation held up: <a href="${reviewLink(new URL(request.url).origin, order.reference)}">leave a review</a>.</p><p style="color:#666;font-size:13px">Reviews cover product quality, purity against the certificate of analysis, packaging, and shipping — not any human use.</p><p>Thank you for your order.</p></div>`,
         });
       }
       return J({ ok: true });
@@ -781,18 +828,14 @@ export async function onRequest(context) {
       if (!order || !order.email) return J({ error: "Order not found or has no email." }, 404);
       if (order.status !== "paid" && order.status !== "shipped") return J({ error: "Only paid or shipped orders can be reviewed." }, 400);
       const origin = new URL(request.url).origin;
-      const link = origin + "/?review=" + encodeURIComponent(order.reference);
+      const msg = reviewRequestEmail(origin, order.reference);
       const res = await sendEmail(env, {
         to: order.email,
-        subject: "How was your Luxury Peps order? Leave a review",
-        html: `<div style="font-family:Arial,sans-serif;max-width:520px;color:#1a1a1a">
-          <h2 style="margin:0 0 10px">How did we do?</h2>
-          <p style="line-height:1.6">Thanks again for your order <strong>${order.reference}</strong>. If your compounds arrived in good order, a short review would mean a lot — and it helps other researchers buy with confidence.</p>
-          <p style="margin:22px 0"><a href="${link}" style="background:#B08243;color:#0A0705;padding:12px 22px;text-decoration:none;border-radius:4px;font-weight:600;display:inline-block">Leave a review</a></p>
-          <p style="font-size:12px;color:#666;line-height:1.5">You're receiving this because you placed an order at luxurypeps.com. Reviews are published only from verified purchases.</p>
-        </div>`,
+        subject: msg.subject,
+        html: msg.html,
       }, db);
       if (res && res.ok === false) return J({ error: "Email failed to send.", detail: res.error || "" }, 502);
+      await db.run("update orders set review_requested_at=datetime('now') where reference=?", order.reference);
       return J({ ok: true });
     }
 
@@ -1380,11 +1423,11 @@ async function ownerOverview(db, PREORDER) {
       count(*) as total_orders
     from orders where coalesce(archived,0)=0`)) || {};
   const byCreator = await db.all("select code as creator_code, count(*) as orders, sum(total_cents) as sales_cents, sum(commission_cents) as commission_cents from orders where paid_at is not null and code is not null and coalesce(archived,0)=0 group by code");
-  const recentRows = await db.all("select o.reference as id, o.code as creator_code, o.status, o.total_cents, o.method, o.customer, o.created_at, coalesce(o.archived,0) as archived, coalesce((select json_group_array(json_object('name', oi.name, 'qty', oi.qty, 'line_cents', oi.line_cents)) from order_items oi where oi.order_ref = o.reference), '[]') as items_json from orders o order by o.created_at desc limit 50");
+  const recentRows = await db.all("select o.reference as id, o.code as creator_code, o.status, o.total_cents, o.method, o.customer, o.created_at, o.email, o.shipped_at, o.review_requested_at, coalesce(o.archived,0) as archived, coalesce((select json_group_array(json_object('name', oi.name, 'qty', oi.qty, 'line_cents', oi.line_cents)) from order_items oi where oi.order_ref = o.reference), '[]') as items_json from orders o order by o.created_at desc limit 50");
   const recent = recentRows.map((r) => {
     let customer = {}; try { customer = JSON.parse(r.customer || "{}"); } catch (_) { customer = {}; }
     let items = []; try { items = JSON.parse(r.items_json || "[]"); } catch (_) { items = []; }
-    return { id: r.id, creator_code: r.creator_code, status: r.status, total_cents: r.total_cents, method: r.method, created_at: r.created_at, customer, items, archived: !!r.archived };
+    return { id: r.id, creator_code: r.creator_code, status: r.status, total_cents: r.total_cents, method: r.method, created_at: r.created_at, customer, items, archived: !!r.archived, email: r.email || customer.email || null, shipped_at: r.shipped_at || null, review_requested_at: r.review_requested_at || null };
   });
   const dayRows = await db.all("select date(paid_at) as day, sum(total_cents) as cents from orders where paid_at is not null and coalesce(archived,0)=0 group by date(paid_at)");
   const bestSellers = await db.all("select oi.name as name, sum(oi.qty) as qty from order_items oi join orders o on o.reference = oi.order_ref where o.paid_at is not null and coalesce(o.archived,0)=0 group by oi.name order by qty desc limit 6");
