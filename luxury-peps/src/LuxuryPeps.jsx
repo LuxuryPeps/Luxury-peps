@@ -597,7 +597,7 @@ function pathFor(page, productId) {
 }
 
 // Curated merchandising badges shown on catalog cards.
-const BESTSELLER_IDS = new Set(["p21", "p03", "p04", "p01", "p22"]);
+const BESTSELLER_IDS = new Set(["p21", "p03", "p04", "p01", "p22", "p08", "p34"]);
 const NEW_IDS = new Set(["p26"]);
 function productBadges(p) {
   const out = [];
@@ -1485,12 +1485,8 @@ function Home({ setPage, addToCart, openProduct, openCoa, openCategory }) {
   const [addedBundle, setAddedBundle] = useState(null);
   const [ratings, setRatings] = useState({});
   useEffect(() => { let alive = true; (async () => { const s = await fetchReviewSummary(); if (alive) setRatings(s); })(); return () => { alive = false; }; }, []);
-  // Bestsellers first (in catalog order), topped up from the catalog so the row is always 4.
-  const featured = useMemo(() => {
-    const best = PRODUCTS.filter((p) => BESTSELLER_IDS.has(p.id) && !isSoldOut(p));
-    const rest = PRODUCTS.filter((p) => !best.includes(p) && !isSoldOut(p));
-    return [...best, ...rest].slice(0, 4);
-  }, []);
+  // "Most ordered" row on the homepage, in this order. Sold-out items are skipped.
+  const featured = useMemo(() => ["p21", "p08", "p34", "p01"].map((id) => PRODUCTS.find((p) => p.id === id)).filter((p) => p && !isSoldOut(p)), []);
   const addBundle = (bundle) => {
     bundle.items.forEach((id) => {
       const prod = PRODUCTS.find((p) => p.id === id);
@@ -1499,7 +1495,6 @@ function Home({ setPage, addToCart, openProduct, openCoa, openCategory }) {
     setAddedBundle(bundle.id);
     setTimeout(() => setAddedBundle((c) => (c === bundle.id ? null : c)), 1800);
   };
-  const goCategory = (id) => (openCategory ? openCategory(id) : setPage("shop"));
 
   return (
     <div className="lp-fade lp-hm">
@@ -1525,20 +1520,21 @@ function Home({ setPage, addToCart, openProduct, openCoa, openCategory }) {
         </div>
       </section>
 
-      {/* categories — same tiles as the shop page */}
-      <section className="lp-hm-sec" style={{ paddingTop: 0 }}>
-        <div className="lp-sh-cats lp-catpills" style={{ marginBottom: 0 }}>
-          {CATEGORIES.map((c) => {
-            const img = CATEGORY_TILE_IMAGE[c.id];
-            return (
-              <button key={c.id} onClick={() => goCategory(c.id)} className="lp-sh-cattile">
-                <span className="lp-sh-catimg">
-                  {img ? <ProductImg id={img} alt="" style={{ width: "100%", height: "100%", objectFit: "contain" }} fallback={<VialIcon size={34} />} /> : <VialIcon size={34} />}
-                </span>
-                <span className="lp-sh-catlabel">{c.id === "all" ? "All products" : c.label}</span>
-              </button>
-            );
-          })}
+      {/* trust */}
+      <section className="lp-hm-sec">
+        <div className="lp-hm-trust">
+          {[
+            { icon: <Beaker size={20} />, t: "7\u00D7 HPLC-Verified", d: "Every compound verified across multiple independent HPLC passes before listing." },
+            { icon: <FileText size={20} />, t: "Lab reports posted", d: "Tap COA on any product card to see its actual lab report." },
+            { icon: <Truck size={20} />, t: "Discreet shipping", d: `Unmarked packaging. Free bacteriostatic water on orders $${FREE_WATER_THRESHOLD}+.` },
+            { icon: <Award size={20} />, t: "USA Made & Tested", d: "Compounded and third-party tested in the United States." },
+          ].map((f) => (
+            <div key={f.t} className="lp-hm-trustcard">
+              <span className="lp-hm-icon">{f.icon}</span>
+              <div className="lp-serif" style={{ fontSize: 18, margin: "14px 0 6px" }}>{f.t}</div>
+              <p style={{ fontSize: 13.5, color: "var(--muted)", lineHeight: 1.65 }}>{f.d}</p>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -1554,24 +1550,6 @@ function Home({ setPage, addToCart, openProduct, openCoa, openCategory }) {
         <div className="lp-sh-grid lp-hm-grid">
           {featured.map((p) => (
             <ShopCard key={p.id} p={p} openProduct={openProduct} addToCart={addToCart} rating={ratings[p.id]} openCoa={openCoa} />
-          ))}
-        </div>
-      </section>
-
-      {/* trust */}
-      <section className="lp-hm-sec">
-        <div className="lp-hm-trust">
-          {[
-            { icon: <Beaker size={20} />, t: "7\u00D7 HPLC-Verified", d: "Every compound verified across multiple independent HPLC passes before listing." },
-            { icon: <FileText size={20} />, t: "Lab reports posted", d: "Tap COA on any product card to see its actual lab report." },
-            { icon: <Truck size={20} />, t: "Discreet shipping", d: `Unmarked packaging. Free bacteriostatic water on orders $${FREE_WATER_THRESHOLD}+.` },
-            { icon: <Award size={20} />, t: "USA Made & Tested", d: "Compounded and third-party tested in the United States." },
-          ].map((f) => (
-            <div key={f.t} className="lp-hm-trustcard">
-              <span className="lp-hm-icon">{f.icon}</span>
-              <div className="lp-serif" style={{ fontSize: 18, margin: "14px 0 6px" }}>{f.t}</div>
-              <p style={{ fontSize: 13.5, color: "var(--muted)", lineHeight: 1.65 }}>{f.d}</p>
-            </div>
           ))}
         </div>
       </section>
