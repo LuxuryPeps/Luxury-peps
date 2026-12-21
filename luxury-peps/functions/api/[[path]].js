@@ -13,14 +13,14 @@
 // ===========================================================================
 
 // ── Catalog (variant id → price). Keep in sync with the storefront. ─────────
-const VARIANTS = {"p03-A":{"name":"GLP-1 SM","cents":7499},"p04-A":{"name":"GLP-2 TZ","cents":6499},"p04-B":{"name":"GLP-2 TZ","cents":9499},"p21-A":{"name":"GLP-3 RT","cents":7999},"p21-B":{"name":"GLP-3 RT","cents":12999},"p01-A":{"name":"BPC-157","cents":4499},"p02-A":{"name":"TB-500","cents":5499},"p29-A":{"name":"BPC-157 + TB-500","cents":9899},"p34-A":{"name":"BPC-157 + GHK-Cu + TB-500 (GLOW)","cents":10999},"p35-A":{"name":"BPC-157 + GHK-Cu + TB-500 + KPV (KLOW)","cents":12999},"p08-A":{"name":"GHK-Cu","cents":6499},"p07-A":{"name":"Melanotan II","cents":4499},"p28-A":{"name":"Glutathione","cents":7199},"p05-A":{"name":"Ipamorelin","cents":3999},"p05-B":{"name":"Ipamorelin","cents":5999},"p06-A":{"name":"CJC-1295 (No DAC)","cents":6599},"p33-A":{"name":"CJC-1295 + Ipamorelin","cents":8199},"p15-A":{"name":"Sermorelin","cents":5999},"p31-A":{"name":"Tesamorelin","cents":5499},"p31-B":{"name":"Tesamorelin","cents":7499},"p32-A":{"name":"IGF-1 LR3","cents":7499},"p09-A":{"name":"Epithalon","cents":5899},"p19-A":{"name":"MOTS-c","cents":4899},"p24-A":{"name":"SS-31","cents":7999},"p22-A":{"name":"NAD+","cents":5999},"p25-A":{"name":"VIP","cents":6999},"p11-A":{"name":"Selank","cents":3899},"p12-A":{"name":"Semax","cents":3999},"p23-A":{"name":"Oxytocin Acetate","cents":5399},"p26-A":{"name":"5-Amino-1MQ","cents":6999},"p30-A":{"name":"HCG","cents":8499},"p27-A":{"name":"Bacteriostatic Water","cents":1499}};
+const VARIANTS = {"p03-A":{"name":"GLP-1 SM","cents":5499},"p04-A":{"name":"GLP-2 TZ","cents":4499},"p04-B":{"name":"GLP-2 TZ","cents":7999},"p21-A":{"name":"GLP-3 RT","cents":5999},"p21-B":{"name":"GLP-3 RT","cents":9899},"p01-A":{"name":"BPC-157","cents":4499},"p02-A":{"name":"TB-500","cents":4499},"p29-A":{"name":"BPC-157 + TB-500","cents":8499},"p34-A":{"name":"BPC-157 + GHK-Cu + TB-500 (GLOW)","cents":10999},"p35-A":{"name":"BPC-157 + GHK-Cu + TB-500 + KPV (KLOW)","cents":11999},"p08-A":{"name":"GHK-Cu","cents":5499},"p07-A":{"name":"Melanotan II","cents":3999},"p28-A":{"name":"Glutathione","cents":7199},"p05-A":{"name":"Ipamorelin","cents":3999},"p05-B":{"name":"Ipamorelin","cents":5999},"p06-A":{"name":"CJC-1295 (No DAC)","cents":6499},"p33-A":{"name":"CJC-1295 + Ipamorelin","cents":7499},"p15-A":{"name":"Sermorelin","cents":5999},"p31-A":{"name":"Tesamorelin","cents":5499},"p31-B":{"name":"Tesamorelin","cents":7499},"p32-A":{"name":"IGF-1 LR3","cents":6999},"p09-A":{"name":"Epithalon","cents":4999},"p19-A":{"name":"MOTS-c","cents":4499},"p24-A":{"name":"SS-31","cents":6499},"p22-A":{"name":"NAD+","cents":5999},"p25-A":{"name":"VIP","cents":5999},"p11-A":{"name":"Selank","cents":3899},"p12-A":{"name":"Semax","cents":3999},"p23-A":{"name":"Oxytocin Acetate","cents":5399},"p26-A":{"name":"5-Amino-1MQ","cents":6999},"p30-A":{"name":"HCG","cents":7899},"p27-A":{"name":"Bacteriostatic Water","cents":999}};
 
 const QTY_BREAKS = [{ min: 5, pct: 0.15 }, { min: 3, pct: 0.10 }, { min: 2, pct: 0.05 }];
 const qtyDiscountPct = (q) => { for (const b of QTY_BREAKS) if (q >= b.min) return b.pct; return 0; };
 const FREE_SHIP = 15000, FLAT_SHIP = 1200;
 // Bump when this file changes. Surfaced in owner Diagnostics so you can confirm
 // which version of the backend is actually deployed.
-const BACKEND_VERSION = "2026-10-09.5";
+const BACKEND_VERSION = "2026-12-20.9";
 // Owner notifications go here. Prefer the OWNER_EMAIL environment variable, but
 // fall back to the business address so a missing variable can never silently
 // swallow order, contact, application, payout, and review notifications.
@@ -29,7 +29,7 @@ const OWNER_EMAIL_FALLBACK = "hello@luxurypeps.com";
 // what that affiliate earns in commission.
 const AFFILIATE_CUSTOMER_DISCOUNT = 0.10;
 // Free bacteriostatic water on qualifying orders (threshold on pre-discount subtotal).
-const FREE_WATER_THRESHOLD_CENTS = 15000;   // $150.00
+const FREE_WATER_THRESHOLD_CENTS = 10000;   // $100.00
 const FREE_WATER_VARIANT = "p27-A";
 const BUNDLE_KITS = [
   { id: "b1", members: ["p01","p02"], pct: 0.15 },
@@ -285,6 +285,51 @@ async function sendEmail(env, { to, subject, html }, db) {
   return out;
 }
 
+// ── Review requests ──────────────────────────────────────────────────────
+// Customers get ONE email asking for a review, REVIEW_REQUEST_DAYS after their
+// order is marked shipped. Pages Functions have no scheduler, so the check
+// piggybacks on ordinary site traffic (/api/stock), runs in the background,
+// and at most once an hour. Turn it off by setting REVIEW_EMAILS=off.
+const REVIEW_REQUEST_DAYS = 7;
+const REVIEW_REQUEST_LOOKBACK_DAYS = 30;   // never email about orders shipped longer ago than this
+function reviewLink(origin, reference) { return origin + "/review?review=" + encodeURIComponent(reference); }
+function reviewRequestEmail(origin, reference) {
+  const link = reviewLink(origin, reference);
+  return {
+    subject: "How was your Luxury Peps order? Leave a review",
+    html: `<div style="font-family:Arial,sans-serif;max-width:520px;color:#1a1a1a">
+      <h2 style="margin:0 0 10px">How did we do?</h2>
+      <p style="line-height:1.6">Thanks again for your order <strong>${esc(reference)}</strong>. If your compounds arrived in good order, a short review would mean a lot — and it helps other researchers buy with confidence.</p>
+      <p style="margin:22px 0"><a href="${link}" style="background:#B08243;color:#0A0705;padding:12px 22px;text-decoration:none;border-radius:4px;font-weight:600;display:inline-block">Leave a review</a></p>
+      <p style="font-size:12px;color:#666;line-height:1.5">Reviews cover product quality, purity against the certificate of analysis, packaging, and shipping — not any human use. They're published only from verified purchases. You're receiving this one-time email because you placed an order at luxurypeps.com.</p>
+    </div>`,
+  };
+}
+async function sendDueReviewRequests(env, db, origin) {
+  if (String(env.REVIEW_EMAILS || "").toLowerCase() === "off" || !env.RESEND_API_KEY) return;
+  // One sweep per hour across all visitors: whoever wins this update runs it.
+  const now = Date.now();
+  await db.run("insert or ignore into app_settings (k, v) values ('review_sweep_at', '0')");
+  const claim = await db.run("update app_settings set v=?, updated_at=datetime('now') where k='review_sweep_at' and cast(v as integer) < ?", String(now), now - 3600 * 1000);
+  if (!claim || !claim.meta || !claim.meta.changes) return;
+  const due = await db.all(
+    `select reference, email from orders
+      where status='shipped' and email is not null and email<>'' and coalesce(archived,0)=0
+        and review_requested_at is null
+        and shipped_at <= datetime('now', ?) and shipped_at >= datetime('now', ?)
+        and not exists (select 1 from reviews r where r.order_ref = orders.reference)
+      order by shipped_at limit 25`,
+    `-${REVIEW_REQUEST_DAYS} days`, `-${REVIEW_REQUEST_LOOKBACK_DAYS} days`);
+  for (const o of due) {
+    // Mark first, so two overlapping sweeps can never email the same order twice.
+    const mark = await db.run("update orders set review_requested_at=datetime('now') where reference=? and review_requested_at is null", o.reference);
+    if (!mark || !mark.meta || !mark.meta.changes) continue;
+    const msg = reviewRequestEmail(origin, o.reference);
+    const res = await sendEmail(env, { to: o.email, subject: msg.subject, html: msg.html }, db);
+    if (!res || !res.ok) await db.run("update orders set review_requested_at=null where reference=?", o.reference); // retry next hour
+  }
+}
+
 // ── D1 helpers ───────────────────────────────────────────────────────────
 function makeDB(env) {
   const D = env.DB;
@@ -320,6 +365,7 @@ async function ensureSchema(db) {
   await t("alter table orders add column promo_discount_cents integer not null default 0");
   await t("alter table orders add column tracking text");
   await t("alter table orders add column shipped_at text");
+  await t("alter table orders add column review_requested_at text");
   await t("alter table ambassadors add column discount_pct real not null default 0.10");
   await t("alter table orders add column anet_trans_id text");
   await t("create table if not exists promos (code text primary key, kind text not null default 'pct', value integer not null default 0, active integer not null default 1, expires_at text, max_uses integer, uses integer not null default 0, created_at text not null default (datetime('now')))");
@@ -535,6 +581,7 @@ export async function onRequest(context) {
     // absent, and the storefront treats absent as "sell normally" — so an empty
     // table or a failed request can never mark the catalog sold out.
     if (path === "/api/stock" && method === "GET") {
+      if (context.waitUntil) context.waitUntil(sendDueReviewRequests(env, db, new URL(request.url).origin).catch(() => {}));
       const rows = await db.all("select product_id, count from inventory where count is not null");
       const stock = {};
       for (const r of rows) stock[r.product_id] = Math.max(0, Number(r.count) || 0);
@@ -766,7 +813,7 @@ export async function onRequest(context) {
         await sendEmail(env, {
           to: order.email,
           subject: `Your Luxury Peps order ${order.reference} has shipped`,
-          html: `<div style="font-family:Arial,sans-serif;max-width:520px"><h2 style="margin:0 0 6px">Your order is on the way</h2><p>Good news — order <b>${order.reference}</b> has shipped.</p>${tracking ? `<p style="background:#faf7f2;border:1px solid #e6ddcd;padding:10px 12px;border-radius:6px"><b>Tracking number:</b> ${esc(tracking)}</p>` : ""}<p>Once it arrives, we'd be glad to hear how the material and documentation held up: <a href="${new URL(request.url).origin}/?review=${encodeURIComponent(order.reference)}">leave a review</a>.</p><p style="color:#666;font-size:13px">Reviews cover product quality, purity against the certificate of analysis, packaging, and shipping — not any human use.</p><p>Thank you for your order.</p></div>`,
+          html: `<div style="font-family:Arial,sans-serif;max-width:520px"><h2 style="margin:0 0 6px">Your order is on the way</h2><p>Good news — order <b>${order.reference}</b> has shipped.</p>${tracking ? `<p style="background:#faf7f2;border:1px solid #e6ddcd;padding:10px 12px;border-radius:6px"><b>Tracking number:</b> ${esc(tracking)}</p>` : ""}<p>Once it arrives, we'd be glad to hear how the material and documentation held up: <a href="${reviewLink(new URL(request.url).origin, order.reference)}">leave a review</a>.</p><p style="color:#666;font-size:13px">Reviews cover product quality, purity against the certificate of analysis, packaging, and shipping — not any human use.</p><p>Thank you for your order.</p></div>`,
         });
       }
       return J({ ok: true });
@@ -781,18 +828,14 @@ export async function onRequest(context) {
       if (!order || !order.email) return J({ error: "Order not found or has no email." }, 404);
       if (order.status !== "paid" && order.status !== "shipped") return J({ error: "Only paid or shipped orders can be reviewed." }, 400);
       const origin = new URL(request.url).origin;
-      const link = origin + "/?review=" + encodeURIComponent(order.reference);
+      const msg = reviewRequestEmail(origin, order.reference);
       const res = await sendEmail(env, {
         to: order.email,
-        subject: "How was your Luxury Peps order? Leave a review",
-        html: `<div style="font-family:Arial,sans-serif;max-width:520px;color:#1a1a1a">
-          <h2 style="margin:0 0 10px">How did we do?</h2>
-          <p style="line-height:1.6">Thanks again for your order <strong>${order.reference}</strong>. If your compounds arrived in good order, a short review would mean a lot — and it helps other researchers buy with confidence.</p>
-          <p style="margin:22px 0"><a href="${link}" style="background:#B08243;color:#0A0705;padding:12px 22px;text-decoration:none;border-radius:4px;font-weight:600;display:inline-block">Leave a review</a></p>
-          <p style="font-size:12px;color:#666;line-height:1.5">You're receiving this because you placed an order at luxurypeps.com. Reviews are published only from verified purchases.</p>
-        </div>`,
+        subject: msg.subject,
+        html: msg.html,
       }, db);
       if (res && res.ok === false) return J({ error: "Email failed to send.", detail: res.error || "" }, 502);
+      await db.run("update orders set review_requested_at=datetime('now') where reference=?", order.reference);
       return J({ ok: true });
     }
 
@@ -1094,6 +1137,101 @@ export async function onRequest(context) {
       return J({ ok: true });
     }
 
+    // ---- CARD: Accept.js inline card form — public settings for the browser --
+    // The API Login ID and Public Client Key are designed to be public (Accept.js
+    // needs them in the browser). The Transaction Key never leaves the server.
+    if (path === "/api/anet/accept-config" && method === "GET") {
+      const on = !!(env.ANET_CLIENT_KEY && env.ANET_API_LOGIN_ID && env.ANET_TRANSACTION_KEY);
+      if (!on) return J({ enabled: false });
+      const isProd = (env.ANET_ENV || "sandbox").toLowerCase() === "production";
+      return J({ enabled: true, clientKey: env.ANET_CLIENT_KEY, apiLoginId: env.ANET_API_LOGIN_ID, env: isProd ? "production" : "sandbox" });
+    }
+
+    // ---- CARD: Accept.js inline card form — charge the one-time token -------
+    // The browser sends the card straight to Authorize.Net and gets back a
+    // single-use token (opaqueData). Only that token reaches this server; card
+    // numbers never do. Prices are recalculated here, never taken from the browser.
+    if (path === "/api/anet/charge" && method === "POST") {
+      if (!env.ANET_API_LOGIN_ID || !env.ANET_TRANSACTION_KEY) return J({ error: "Card payment isn't configured yet." }, 501);
+      const od = body.opaqueData || {};
+      const dataDescriptor = String(od.dataDescriptor || "");
+      const dataValue = String(od.dataValue || "");
+      if (dataDescriptor !== "COMMON.ACCEPT.INAPP.PAYMENT" || !dataValue || dataValue.length > 8192) return J({ error: "Card details didn't come through. Please try again." }, 400);
+      const code = body.code ? upper(body.code) : null;
+      let pct = 0;
+      let custPct; if (code) { const a = await db.first("select pct, discount_pct from ambassadors where code=? and active=1", code); pct = a ? a.pct : 0; custPct = a ? a.discount_pct : undefined; }
+      const promo = await loadPromo(db, body.promo);
+      const p = priceOrder(body.items, pct, promo, custPct);
+      if (!p.lines.length) return J({ error: "No valid items." }, 400);
+      const reference = newReference();
+      await db.run("insert into orders (reference, email, method, code, status, subtotal_cents, discount_cents, shipping_cents, total_cents, commission_cents, customer, certified, promo_code, promo_discount_cents) values (?, ?, 'card', ?, 'awaiting_payment', ?, ?, ?, ?, ?, ?, ?, ?, ?)", reference, body.email || null, code, p.subtotal, p.discount, p.shipping, p.total, p.commission, JSON.stringify(body.customer || {}), body.certifiedResearchUse ? 1 : 0, promo ? promo.code : null, p.promoDiscount);
+      if (promo) { try { await db.run("update promos set uses = uses + 1 where code=?", promo.code); } catch (_) {} }
+      for (const l of p.lines) {
+        await db.run("insert into order_items (order_ref, variant_id, product_id, name, qty, unit_price_cents, line_cents) values (?, ?, ?, ?, ?, ?, ?)", reference, l.variantId, l.productId, l.name, l.qty, l.unitCents, l.lineCents);
+      }
+      const isProd = (env.ANET_ENV || "sandbox").toLowerCase() === "production";
+      const apiUrl = isProd ? "https://api.authorize.net/xml/v1/request.api" : "https://apitest.authorize.net/xml/v1/request.api";
+      const clip = (v, n) => String(v || "").replace(/[<>"]/g, "").trim().slice(0, n);
+      const toAddr = (a) => {
+        const nm = clip(a && a.name, 100).split(/\s+/).filter(Boolean);
+        const first = nm.length > 1 ? nm.slice(0, -1).join(" ") : (nm[0] || "");
+        const last = nm.length > 1 ? nm[nm.length - 1] : "";
+        return { firstName: clip(first, 50), lastName: clip(last, 50), address: clip(a && a.address, 60), city: clip(a && a.city, 40), state: clip(a && a.state, 40), zip: clip(a && a.zip, 20), country: clip(a && a.country, 60) };
+      };
+      const ship = toAddr(body.customer || {});
+      const bill = body.billTo ? toAddr(body.billTo) : ship;
+      const txReq = {
+        createTransactionRequest: {
+          merchantAuthentication: { name: env.ANET_API_LOGIN_ID, transactionKey: env.ANET_TRANSACTION_KEY },
+          refId: reference.slice(0, 20),
+          transactionRequest: {
+            // Field order matters to Authorize.Net's JSON API.
+            transactionType: "authCaptureTransaction",
+            amount: (p.total / 100).toFixed(2),
+            payment: { opaqueData: { dataDescriptor, dataValue } },
+            order: { invoiceNumber: reference, description: "Luxury Peps order" },
+            customer: { email: clip(body.email, 255) },
+            billTo: bill,
+            shipTo: ship,
+            customerIP: /^\d{1,3}(\.\d{1,3}){3}$/.test(request.headers.get("cf-connecting-ip") || "") ? request.headers.get("cf-connecting-ip") : undefined, // IPv4 only
+          },
+        },
+      };
+      let data = null;
+      try {
+        const r = await fetch(apiUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(txReq) });
+        let text = await r.text();
+        const brace = text.indexOf("{");
+        if (brace > 0) text = text.slice(brace);
+        data = JSON.parse(text);
+      } catch (e) {
+        try { await db.run("insert into webhook_log (event_type, signature_ok, matched_order, note) values ('charge', 0, ?, ?)", reference, ("charge request failed: " + String((e && e.message) || e)).slice(0, 200)); } catch (_) {}
+        return J({ error: "We didn't get an answer from the card processor. Before trying again, check your email for an order confirmation, or contact us so you aren't charged twice." }, 502);
+      }
+      const tr = (data && data.transactionResponse) || {};
+      const rc = String(tr.responseCode || "");
+      const transId = String(tr.transId || "").replace(/[^0-9]/g, "");
+      const errText = (tr.errors && tr.errors[0] && tr.errors[0].errorText)
+        || (data && data.messages && data.messages.message && data.messages.message[0] && data.messages.message[0].text) || "";
+      if (rc === "1" && transId && transId !== "0") {
+        const claimed = await claimOrderAsPaid(db, reference, transId, env);
+        try { await db.run("insert into webhook_log (event_type, signature_ok, matched_order, note) values ('charge', 1, ?, ?)", reference, "approved inline, trans " + transId); } catch (_) {}
+        if (claimed) {
+          const order = await db.first("select * from orders where reference=?", reference);
+          if (order) { if (context.waitUntil) context.waitUntil(sendCardOrderEmails(env, db, order)); else await sendCardOrderEmails(env, db, order); }
+        }
+        return J({ ok: true, reference, transId });
+      }
+      if (rc === "4" && transId) {
+        // Held by the merchant's fraud filters: not declined, not captured yet.
+        try { await db.run("update orders set anet_trans_id=coalesce(anet_trans_id, ?) where reference=?", transId, reference); } catch (_) {}
+        try { await db.run("insert into webhook_log (event_type, signature_ok, matched_order, note) values ('charge', 1, ?, ?)", reference, "held for review, trans " + transId); } catch (_) {}
+        return J({ ok: true, held: true, reference, transId });
+      }
+      try { await db.run("insert into webhook_log (event_type, signature_ok, matched_order, note) values ('charge', 0, ?, ?)", reference, ("declined rc=" + rc + " " + errText).slice(0, 200)); } catch (_) {}
+      return J({ error: errText ? ("Card not approved: " + errText) : "Your card was not approved. Please check the details or try another card." }, 402);
+    }
+
     // ---- CARD: Authorize.Net Accept Hosted — request a form token -------
     if (path === "/api/anet/hosted-token" && method === "POST") {
       if (!env.ANET_API_LOGIN_ID || !env.ANET_TRANSACTION_KEY) return J({ error: "Card payment isn't configured yet." }, 501);
@@ -1380,11 +1518,11 @@ async function ownerOverview(db, PREORDER) {
       count(*) as total_orders
     from orders where coalesce(archived,0)=0`)) || {};
   const byCreator = await db.all("select code as creator_code, count(*) as orders, sum(total_cents) as sales_cents, sum(commission_cents) as commission_cents from orders where paid_at is not null and code is not null and coalesce(archived,0)=0 group by code");
-  const recentRows = await db.all("select o.reference as id, o.code as creator_code, o.status, o.total_cents, o.method, o.customer, o.created_at, coalesce(o.archived,0) as archived, coalesce((select json_group_array(json_object('name', oi.name, 'qty', oi.qty, 'line_cents', oi.line_cents)) from order_items oi where oi.order_ref = o.reference), '[]') as items_json from orders o order by o.created_at desc limit 50");
+  const recentRows = await db.all("select o.reference as id, o.code as creator_code, o.status, o.total_cents, o.method, o.customer, o.created_at, o.email, o.shipped_at, o.review_requested_at, coalesce(o.archived,0) as archived, coalesce((select json_group_array(json_object('name', oi.name, 'qty', oi.qty, 'line_cents', oi.line_cents)) from order_items oi where oi.order_ref = o.reference), '[]') as items_json from orders o order by o.created_at desc limit 50");
   const recent = recentRows.map((r) => {
     let customer = {}; try { customer = JSON.parse(r.customer || "{}"); } catch (_) { customer = {}; }
     let items = []; try { items = JSON.parse(r.items_json || "[]"); } catch (_) { items = []; }
-    return { id: r.id, creator_code: r.creator_code, status: r.status, total_cents: r.total_cents, method: r.method, created_at: r.created_at, customer, items, archived: !!r.archived };
+    return { id: r.id, creator_code: r.creator_code, status: r.status, total_cents: r.total_cents, method: r.method, created_at: r.created_at, customer, items, archived: !!r.archived, email: r.email || customer.email || null, shipped_at: r.shipped_at || null, review_requested_at: r.review_requested_at || null };
   });
   const dayRows = await db.all("select date(paid_at) as day, sum(total_cents) as cents from orders where paid_at is not null and coalesce(archived,0)=0 group by date(paid_at)");
   const bestSellers = await db.all("select oi.name as name, sum(oi.qty) as qty from order_items oi join orders o on o.reference = oi.order_ref where o.paid_at is not null and coalesce(o.archived,0)=0 group by oi.name order by qty desc limit 6");
