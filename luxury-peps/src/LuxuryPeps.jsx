@@ -267,6 +267,53 @@ const FONTS = (
       .lp-hm-band { flex-direction: column; text-align: center; padding: 22px 18px; }
       .lp-hm-band .lp-hm-btn { width: 100%; }
     }
+    /* ---- Cart + checkout (Refined-style cards) ---- */
+    .lp-co-title { font-size: clamp(34px, 5vw, 56px); font-weight: 500; line-height: 1.05; margin: 0 0 10px; letter-spacing: -0.01em; }
+    .lp-co .lp-checkout-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 32px; }
+    .lp-co-steps { display: flex; align-items: center; gap: 10px; margin-bottom: 26px; }
+    .lp-co-step { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 14px 6px 6px; color: var(--muted); }
+    .lp-co-step > span:first-child { border-radius: 50% !important; }
+    .lp-co-step.on { border-color: var(--gold); color: var(--gold-bright); }
+    .lp-co-step.on > span:first-child { background: var(--gold-bright); color: var(--bg); border-color: var(--gold-bright) !important; }
+    .lp-co-step.done { color: var(--cream); }
+    .lp-co-stepline { flex: 1; height: 1px; background: var(--line); }
+    .lp-co .lp-checkout-grid > div:first-child > div[style*="border: 1px solid"] { border-radius: 22px; background: var(--panel); }
+    .lp-co label[style*="border: 1px solid"] { border-radius: 14px; }
+    .lp-co input:not([type="checkbox"]):not([type="radio"]), .lp-co select, .lp-co textarea { border-radius: 12px !important; }
+    .lp-co .lp-btn { border-radius: 999px; }
+    .lp-co-summary { position: sticky; top: 110px; align-self: start; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 24px; box-shadow: 0 24px 50px -30px rgba(0,0,0,0.9); }
+    .lp-co-summary hr.lp-hairline { margin: 16px 0 !important; }
+    .lp-co-item { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .lp-co-thumb { position: relative; width: 52px; height: 52px; flex-shrink: 0; border-radius: 12px; overflow: visible; background: var(--panel-2); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
+    .lp-co-thumb > img, .lp-co-thumb > picture { border-radius: 11px; overflow: hidden; }
+    .lp-co-qty { position: absolute; top: -7px; right: -7px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--gold-bright); color: var(--bg); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+    .lp-co-upsell { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border: 1px solid rgba(216,174,110,0.45); background: linear-gradient(135deg, rgba(176,130,67,0.12), transparent 72%); border-radius: 16px; padding: 12px 14px; margin: 6px 0 14px; }
+    .lp-co-sumrow { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; margin-bottom: 12px; }
+    .lp-co-ship { border: 1px solid var(--line); background: var(--bg); border-radius: 16px; padding: 14px 16px; margin-top: 4px; }
+    .lp-co-bar { height: 6px; border-radius: 999px; background: var(--panel-2); overflow: hidden; }
+    .lp-co-bar > div { height: 100%; border-radius: 999px; background: var(--gold-bright); transition: width 0.4s ease; }
+    .lp-co-ruo { text-align: center; font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-top: 14px; }
+    .lp-co-complete { margin-top: 18px; border: 1px solid rgba(216,174,110,0.4); background: linear-gradient(135deg, rgba(176,130,67,0.10), transparent 70%); border-radius: 22px; padding: 16px; }
+    .lp-co-eyebrow { display: flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-bright); margin-bottom: 12px; }
+    .lp-co-addrow { display: flex; align-items: center; gap: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+    .lp-co-addbtn { display: inline-flex; align-items: center; gap: 6px; font-family: inherit; font-size: 13px; font-weight: 600; color: var(--gold-bright); background: transparent; border: 1px solid var(--gold); border-radius: 999px; padding: 8px 14px; cursor: pointer; }
+    .lp-co-addbtn:hover { background: var(--gold); color: var(--bg); }
+    .lp-co .lp-card { border-radius: 20px; overflow: hidden; }
+    .lp-co .lp-cart-line { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 16px; }
+    .lp-co .lp-cart-img { width: 96px; height: 96px; border-radius: 14px; overflow: hidden; background: var(--panel-2); }
+    .lp-co .lp-cart-img img { width: 100%; height: 100% !important; max-width: none !important; max-height: none !important; object-fit: cover; }
+    @media (max-width: 900px) {
+      .lp-co .lp-checkout-grid { grid-template-columns: 1fr; gap: 22px; }
+      .lp-co-summary { position: static; }
+    }
+    @media (max-width: 640px) {
+      .lp-co { padding: 34px 14px 80px !important; }
+      .lp-co-summary { padding: 18px; border-radius: 18px; }
+      .lp-co .lp-checkout-grid > div:first-child > div[style*="border: 1px solid"] { padding: 18px 16px !important; border-radius: 18px; }
+      .lp-co .lp-cart-line { padding: 12px; border-radius: 16px; }
+      .lp-co .lp-cart-img { width: 72px; height: 72px; }
+      .lp-co-step { font-size: 11px; }
+    }
     /* ---- Shop page (catalog) ---- */
     .lp-sh-pill { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; letter-spacing: 0.04em; color: var(--gold-bright); border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 7px 14px; }
     .lp-sh-title { font-size: clamp(36px, 6vw, 64px); font-weight: 500; line-height: 1.05; margin: 18px 0 14px; letter-spacing: -0.01em; }
@@ -2673,9 +2720,11 @@ function Cart({ cart, setPage, updateQty, removeItem, addToCart }) {
   }
 
   return (
-    <div className="lp-fade" style={{ maxWidth: 900, margin: "0 auto", padding: "60px 28px 100px" }}>
-      <h2 className="lp-serif" style={{ fontSize: 34, marginBottom: 36 }}>Your Cart</h2>
-      <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
+    <div className="lp-fade lp-co" style={{ maxWidth: 1240, margin: "0 auto", padding: "56px 24px 100px" }}>
+      <h1 className="lp-serif lp-co-title" style={{ marginBottom: 28 }}>Your Cart</h1>
+      <div className="lp-checkout-grid">
+      <div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         {items.map((i) => (
           <div key={`${i.id}_${i.variantId}`} className="lp-cart-line">
             <div className="lp-cart-img">
@@ -2704,54 +2753,77 @@ function Cart({ cart, setPage, updateQty, removeItem, addToCart }) {
           </div>
         ))}
       </div>
-      <div style={{ marginTop: 28, padding: "16px 18px", border: "1px solid var(--line)", background: "var(--panel)" }}>
-        {remaining > 0 ? (
-          <div style={{ fontSize: 13, color: "var(--cream)", marginBottom: 10 }}>
-            Add <span style={{ color: "var(--gold-bright)" }}>${usd2(remaining)}</span> more to unlock free shipping.
+      {(() => {
+        const bac = PRODUCTS.find((pr) => pr.id === "p27");
+        if (!bac || items.some((i) => i.id === "p27") || subtotal >= FREE_WATER_THRESHOLD) return null; // free vial already included
+        const v = bac.variants[0];
+        return (
+          <div className="lp-co-complete">
+            <div className="lp-co-eyebrow"><Sparkles size={12} /> Complete your order</div>
+            <div className="lp-co-addrow">
+              <span className="lp-co-thumb"><ProductImg id={bac.id} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} fallback={<VialIcon size={24} />} /></span>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: "block", fontSize: 14.5, color: "var(--cream)" }}>{bac.name}</span>
+                <span style={{ display: "block", fontSize: 12, color: "var(--muted)" }}>${usd2(v.price)} · Needed to reconstitute your vials</span>
+              </span>
+              <button type="button" className="lp-co-addbtn" onClick={() => addToCart(bac.id, v.id, 1)}><ShoppingBag size={13} /> Add</button>
+            </div>
           </div>
-        ) : (
-          <div style={{ fontSize: 13, color: "var(--gold-bright)", marginBottom: 10, display: "flex", alignItems: "center", gap: 6 }}>
-            <Check size={14} /> You've unlocked free shipping.
-          </div>
-        )}
-        <div style={{ height: 6, background: "var(--panel-2)", border: "1px solid var(--line)" }}>
-          <div style={{ height: "100%", width: `${shipProgress}%`, background: "var(--gold)", transition: "width 0.4s ease" }} />
-        </div>
+        );
+      })()}
       </div>
 
-      <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 24 }}>
-        <div style={{ width: 280 }}>
-          {volumeSavedCents > 0 && (
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10, fontSize: 14 }}>
-              <span style={{ color: "var(--gold)" }}>Volume savings</span><span style={{ color: "var(--gold)" }}>−${cents2(volumeSavedCents)}</span>
-            </div>
-          )}
-          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10, fontSize: 14 }}>
-            <span style={{ color: "var(--muted)" }}>Subtotal</span><span>${cents2(subtotalCents)}</span>
+      <div className="lp-co-summary">
+        {volumeSavedCents > 0 && (
+          <div className="lp-co-sumrow" style={{ color: "var(--gold-bright)" }}>
+            <span>Volume savings</span><span>−${cents2(volumeSavedCents)}</span>
           </div>
-          {cartBundleDiscountCents(items) > 0 && (
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10, fontSize: 14, color: "var(--gold-bright)" }}>
-              <span>Bundle discount</span><span>−${cents2(cartBundleDiscountCents(items))}</span>
-            </div>
-          )}
-          {subtotal >= FREE_WATER_THRESHOLD && (
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10, fontSize: 14, color: "var(--gold-bright)" }}>
-              <span>+ Bacteriostatic Water (free gift)</span><span>$0.00</span>
-            </div>
-          )}
-          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 20, fontSize: 14 }}>
-            <span style={{ color: "var(--muted)" }}>Shipping</span>
-            <span>{remaining > 0 ? `$${usd2(FLAT_SHIP)}` : "Free"}</span>
+        )}
+        <div className="lp-co-sumrow" style={{ fontSize: 16 }}>
+          <span>Subtotal</span><span>${cents2(subtotalCents)}</span>
+        </div>
+        {cartBundleDiscountCents(items) > 0 && (
+          <div className="lp-co-sumrow" style={{ color: "var(--gold-bright)" }}>
+            <span>Bundle discount</span><span>−${cents2(cartBundleDiscountCents(items))}</span>
+          </div>
+        )}
+        {subtotal >= FREE_WATER_THRESHOLD && (
+          <div className="lp-co-sumrow" style={{ color: "var(--gold-bright)" }}>
+            <span>+ Bacteriostatic Water (free gift)</span><span>$0.00</span>
+          </div>
+        )}
+        <div className="lp-co-sumrow">
+          <span style={{ color: "var(--muted)" }}>Shipping</span>
+          <span>{remaining > 0 ? `$${usd2(FLAT_SHIP)}` : "Free"}</span>
+        </div>
+        <div className="lp-co-ship">
+          <div style={{ fontSize: 13.5, marginBottom: 10, display: "flex", alignItems: "center", gap: 7 }}>
+            <Truck size={15} color="var(--gold-bright)" />
+            {remaining > 0
+              ? <span><span style={{ color: "var(--gold-bright)", fontWeight: 600 }}>${usd2(remaining)}</span> away from free shipping</span>
+              : <span style={{ color: "var(--gold-bright)" }}>You've unlocked free shipping</span>}
+          </div>
+          <div className="lp-co-bar"><div style={{ width: `${shipProgress}%` }} /></div>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10.5, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--muted)", marginTop: 8 }}>
+            <span>Free shipping (US orders)</span><span>Over ${FREE_SHIP_THRESHOLD}</span>
           </div>
           {subtotal > 0 && subtotal < FREE_WATER_THRESHOLD && (
-            <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 16, textAlign: "center" }}>
-              Add ${usd2(FREE_WATER_THRESHOLD - subtotal)} more for a free vial of bacteriostatic water.
+            <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 12, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
+              Add <span style={{ color: "var(--gold-bright)" }}>${usd2(FREE_WATER_THRESHOLD - subtotal)}</span> more for a free vial of bacteriostatic water.
             </div>
           )}
-          <button className="lp-btn lp-btn-solid" style={{ width: "100%" }} onClick={() => setPage("checkout")}>
-            Proceed to Checkout
-          </button>
         </div>
+        <hr className="lp-hairline" style={{ margin: "18px 0" }} />
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontSize: 20, marginBottom: 4 }}>
+          <span className="lp-serif">Total</span>
+          <span style={{ color: "var(--gold-bright)", fontWeight: 600 }}>${cents2(subtotalCents - cartBundleDiscountCents(items) + (remaining > 0 ? FLAT_SHIP * 100 : 0))}</span>
+        </div>
+        <div style={{ fontSize: 11.5, color: "var(--muted)", marginBottom: 18 }}>Promo and creator codes are applied at checkout.</div>
+        <button className="lp-btn lp-btn-solid" style={{ width: "100%" }} onClick={() => setPage("checkout")}>
+          Proceed to Checkout
+        </button>
+        <div className="lp-co-ruo">Research use only · Secure encrypted checkout</div>
+      </div>
       </div>
 
       <CrossSellStrip
@@ -3087,21 +3159,22 @@ function Checkout({ cart, setPage, addToCart }) {
   };
 
   return (
-    <div className="lp-fade" style={{ maxWidth: 1300, margin: "0 auto", padding: "60px 28px 100px" }}>
+    <div className="lp-fade lp-co" style={{ maxWidth: 1240, margin: "0 auto", padding: "56px 24px 100px" }}>
       {anet && <AnetHostedModal token={anet.token} env={anet.env} onApproved={handleCardApproved} onCancel={() => setAnet(null)} />}
-      <h2 className="lp-serif" style={{ fontSize: 34, marginBottom: 8 }}>Checkout</h2>
-      <p style={{ fontSize: 12.5, color: "var(--muted)", marginBottom: 36 }}>
+      <h1 className="lp-serif lp-co-title">Checkout</h1>
+      <p style={{ fontSize: 13, color: "var(--muted)", marginBottom: 26, display: "flex", alignItems: "center", gap: 7 }}>
+        <Lock size={13} color="var(--gold-bright)" style={{ flexShrink: 0 }} />
         {cardOn
           ? "Pay securely by credit or debit card. Your payment is processed by Authorize.Net — card details never touch our site."
           : "Card checkout runs on the live site. This preview can't process real payments."}
       </p>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 30, fontSize: 12.5 }}>
-        <span style={{ display: "flex", alignItems: "center", gap: 8, color: step === "shipping" ? "var(--gold-bright)" : "var(--muted)" }}>
+      <div className="lp-co-steps">
+        <span className={`lp-co-step${step === "shipping" ? " on" : " done"}`}>
           <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 22, height: 22, borderRadius: "50%", border: "1px solid " + (step === "shipping" ? "var(--gold)" : "var(--line)"), fontSize: 11 }}>{step === "payment" ? <Check size={12} /> : "1"}</span>
           <span className="lp-eyebrow">Shipping</span>
         </span>
-        <span style={{ flex: 1, height: 1, background: "var(--line)" }} />
-        <span style={{ display: "flex", alignItems: "center", gap: 8, color: step === "payment" ? "var(--gold-bright)" : "var(--muted)" }}>
+        <span className="lp-co-stepline" />
+        <span className={`lp-co-step${step === "payment" ? " on" : ""}`}>
           <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 22, height: 22, borderRadius: "50%", border: "1px solid " + (step === "payment" ? "var(--gold)" : "var(--line)"), fontSize: 11 }}>2</span>
           <span className="lp-eyebrow">Payment</span>
         </span>
@@ -3228,16 +3301,25 @@ function Checkout({ cart, setPage, addToCart }) {
           )}
         </div>
 
-        <div style={{ position: "sticky", top: 24, alignSelf: "start" }}>
-          <div className="lp-eyebrow" style={{ marginBottom: 16 }}>Order Summary</div>
-          <div style={{ border: "1px solid var(--line)", padding: 20 }}>
+        <div className="lp-co-summary">
+          <div className="lp-serif" style={{ fontSize: 22, marginBottom: 16 }}>Order summary</div>
+          <div>
             {items.map((i) => {
               const pct = qtyDiscountPct(i.qty);
               const lineTotalCents = lineCentsFor(i.variant.price, i.qty);
               return (
-                <div key={`${i.id}_${i.variantId}`} style={{ display: "flex", justifyContent: "space-between", fontSize: 13.5, marginBottom: 10 }}>
-                  <span>{i.product.name} ({i.variant.size.replace(" / vial", "")}) × {i.qty}{pct > 0 ? ` · −${Math.round(pct * 100)}%` : ""}</span>
-                  <span>${cents2(lineTotalCents)}</span>
+                <div key={`${i.id}_${i.variantId}`} className="lp-co-item">
+                  <span className="lp-co-thumb">
+                    {i.product.kind === "apparel"
+                      ? <ShoppingBag size={18} color="var(--muted)" />
+                      : <ProductImg id={i.id} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} fallback={<VialIcon size={26} />} />}
+                    <span className="lp-co-qty">{i.qty}</span>
+                  </span>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: "block", fontSize: 14, color: "var(--cream)" }}>{i.product.name}</span>
+                    <span style={{ display: "block", fontSize: 12, color: "var(--muted)" }}>{i.variant.size.replace(" / vial", "")}{pct > 0 ? ` · −${Math.round(pct * 100)}% volume` : ""}</span>
+                  </span>
+                  <span style={{ fontSize: 14 }}>${cents2(lineTotalCents)}</span>
                 </div>
               );
             })}
@@ -3245,10 +3327,10 @@ function Checkout({ cart, setPage, addToCart }) {
             {(() => {
               const bac = PRODUCTS.find((pr) => pr.id === "p27");
               const hasBac = items.some((i) => i.id === "p27");
-              if (!bac || hasBac) return null;
+              if (!bac || hasBac || subtotal >= FREE_WATER_THRESHOLD) return null; // free vial already included
               const v = bac.variants[0];
               return (
-                <div style={{ border: "1px solid var(--gold)", background: "linear-gradient(135deg, rgba(176,130,67,0.10), transparent 72%)", padding: "12px 14px", margin: "6px 0 14px", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                <div className="lp-co-upsell">
                   <div style={{ flex: 1, minWidth: 150 }}>
                     <div style={{ fontSize: 13, color: "var(--cream)", marginBottom: 3 }}>Add bacteriostatic water</div>
                     <div style={{ fontSize: 11.5, color: "var(--muted)", lineHeight: 1.5 }}>Needed to reconstitute lyophilized compounds · ${usd2(v.price)}</div>
@@ -3317,12 +3399,12 @@ function Checkout({ cart, setPage, addToCart }) {
               <span style={{ color: "var(--muted)" }}>Shipping</span><span>{shippingDue === 0 ? "Free" : `$${usd2(shippingDue)}`}</span>
             </div>
             <hr className="lp-hairline" style={{ margin: "14px 0" }} />
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 16, color: "var(--gold-bright)" }}>
-              <span>Total</span><span>${usd(totalCents)}</span>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontSize: 20 }}>
+              <span className="lp-serif">Total</span><span style={{ color: "var(--gold-bright)", fontWeight: 600 }}>${usd(totalCents)}</span>
             </div>
           </div>
           {items.some((i) => isPreorder(i.product)) && (
-            <div style={{ border: "1px solid var(--gold)", background: "var(--brown-deep)", padding: "12px 14px", marginTop: 16, fontSize: 12.5, color: "var(--cream)", lineHeight: 1.6 }}>
+            <div style={{ border: "1px solid var(--gold)", background: "var(--brown-deep)", borderRadius: 14, padding: "12px 14px", marginTop: 16, fontSize: 12.5, color: "var(--cream)", lineHeight: 1.6 }}>
               <strong style={{ color: "var(--gold-bright)" }}>This is a pre-order.</strong> Peptide items ship in {SITE_CONFIG.preorderShipEstimate} once new stock arrives. By placing this pre-order you acknowledge the estimated ship window.
             </div>
           )}
@@ -3345,6 +3427,7 @@ function Checkout({ cart, setPage, addToCart }) {
             <p style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 10 }}>Check the certification box to enable checkout.</p>
           )}
           <TrustRow />
+          <div className="lp-co-ruo">Research use only · Secure encrypted checkout</div>
           {status === "error" && (
             <div style={{ display: "flex", gap: 8, alignItems: "flex-start", marginTop: 14, fontSize: 12, color: "#D9A06B" }}>
               <AlertCircle size={14} style={{ flexShrink: 0, marginTop: 2 }} />
