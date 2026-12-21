@@ -299,6 +299,35 @@ const FONTS = (
     .lp-co-addbtn { display: inline-flex; align-items: center; gap: 6px; font-family: inherit; font-size: 13px; font-weight: 600; color: var(--gold-bright); background: transparent; border: 1px solid var(--gold); border-radius: 999px; padding: 8px 14px; cursor: pointer; }
     .lp-co-addbtn:hover { background: var(--gold); color: var(--bg); }
     .lp-co .lp-card { border-radius: 20px; overflow: hidden; }
+    .lp-cc { border: 1px solid var(--line); background: var(--bg); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .lp-cc-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 0.8fr); gap: 12px; }
+    .lp-cc-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .lp-cc-label { font-size: 13px; color: var(--cream); }
+    .lp-cc input[type="text"], .lp-cc-bill input { width: 100%; font-size: 16px !important; padding: 14px 14px !important; border-radius: 12px !important; letter-spacing: 0.02em; }
+    .lp-cc input.bad { border-color: #9c5b5b !important; }
+    .lp-cc-wrap { position: relative; display: block; }
+    .lp-cc-num input { padding-right: 58px !important; }
+    .lp-cc-brand { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+    .lp-cc-err { font-size: 12px; color: #d9a06b; margin-top: -4px; }
+    .lp-cc-perks { display: flex; gap: 6px 18px; flex-wrap: wrap; font-size: 12.5px; color: var(--gold-bright); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+    .lp-cc-perks span { display: inline-flex; align-items: center; gap: 6px; }
+    .lp-cc-same { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--cream); cursor: pointer; }
+    .lp-cc-bill { display: flex; flex-direction: column; gap: 10px; }
+    .lp-cc-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 640px) {
+      .lp-cc { padding: 12px; }
+      .lp-cc-row { grid-template-columns: 1fr 1fr; }
+      .lp-cc-num { grid-column: 1 / -1; }
+    }
+    .lp-co-cards { display: inline-flex; gap: 5px; }
+    .lp-co-cb { display: inline-flex; align-items: center; justify-content: center; height: 22px; min-width: 36px; padding: 0 5px; border-radius: 5px; font-size: 9.5px; font-weight: 800; font-style: italic; letter-spacing: 0.02em; font-family: Arial, sans-serif; line-height: 1; }
+    .lp-co-visa { background: #fff; color: #1a1f71; font-size: 11px; }
+    .lp-co-amex { background: #1f72cd; color: #fff; font-style: normal; }
+    .lp-co-disc { background: #fff; color: #111; font-style: normal; font-size: 8px; }
+    .lp-co-disc b { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #f48120; margin: 0 1px; }
+    .lp-co-mc { background: #fff; gap: 0; }
+    .lp-co-mc i { display: block; width: 13px; height: 13px; border-radius: 50%; background: #eb001b; }
+    .lp-co-mc i + i { background: #f79e1b; margin-left: -5px; opacity: 0.9; }
     .lp-co .lp-cart-line { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 16px; }
     .lp-co .lp-cart-img { width: 96px; height: 96px; border-radius: 14px; overflow: hidden; background: var(--panel-2); }
     .lp-co .lp-cart-img img { width: 100%; height: 100% !important; max-width: none !important; max-height: none !important; object-fit: cover; }
@@ -2883,6 +2912,60 @@ function TrustRow() {
   );
 }
 
+// ---- Inline card form (Authorize.Net Accept.js) ----------------------------
+// Card details go from the customer's browser straight to Authorize.Net, which
+// returns a one-time token. Only that token is sent to our server; card numbers
+// are never stored, logged or sent to us.
+function cardBrandOf(num) {
+  const n = String(num || "").replace(/\D/g, "");
+  if (/^4/.test(n)) return "visa";
+  if (/^(5[1-5]|2(2[2-9]|[3-6]\d|7[01]|720))/.test(n)) return "mc";
+  if (/^3[47]/.test(n)) return "amex";
+  if (/^(6011|65|64[4-9]|622)/.test(n)) return "disc";
+  return null;
+}
+function luhnOk(num) {
+  const n = String(num || "").replace(/\D/g, "");
+  if (n.length < 13 || n.length > 19) return false;
+  let sum = 0, dbl = false;
+  for (let i = n.length - 1; i >= 0; i--) { let d = +n[i]; if (dbl) { d *= 2; if (d > 9) d -= 9; } sum += d; dbl = !dbl; }
+  return sum % 10 === 0;
+}
+function fmtCardNumber(v) {
+  const n = String(v || "").replace(/\D/g, "").slice(0, 19);
+  if (/^3[47]/.test(n)) return [n.slice(0, 4), n.slice(4, 10), n.slice(10, 15)].filter(Boolean).join(" ");
+  return n.replace(/(.{4})/g, "$1 ").trim();
+}
+function fmtExpiry(v, prev) {
+  let n = String(v || "").replace(/\D/g, "").slice(0, 4);
+  if (n.length === 1 && +n > 1) n = "0" + n;
+  if (prev && prev.endsWith(" / ") && v.length < prev.length) return n.slice(0, 1);
+  return n.length >= 2 ? n.slice(0, 2) + " / " + n.slice(2) : n;
+}
+function expiryParts(v) {
+  const n = String(v || "").replace(/\D/g, "");
+  if (n.length !== 4) return null;
+  const mm = +n.slice(0, 2), yy = +n.slice(2);
+  if (mm < 1 || mm > 12) return null;
+  const now = new Date(); const curY = now.getFullYear() % 100, curM = now.getMonth() + 1;
+  if (yy < curY || (yy === curY && mm < curM)) return null;
+  return { month: n.slice(0, 2), year: "20" + n.slice(2) };
+}
+let acceptJsPromise = null;
+function loadAcceptJs(env) {
+  if (typeof window !== "undefined" && window.Accept) return Promise.resolve(window.Accept);
+  if (acceptJsPromise) return acceptJsPromise;
+  acceptJsPromise = new Promise((resolve, reject) => {
+    const el = document.createElement("script");
+    el.src = env === "production" ? "https://js.authorize.net/v1/Accept.js" : "https://jstest.authorize.net/v1/Accept.js";
+    el.charset = "utf-8";
+    el.onload = () => (window.Accept ? resolve(window.Accept) : reject(new Error("Card form didn't load.")));
+    el.onerror = () => { acceptJsPromise = null; reject(new Error("Card form didn't load. Check your connection and try again.")); };
+    document.head.appendChild(el);
+  });
+  return acceptJsPromise;
+}
+
 function Checkout({ cart, setPage, addToCart }) {
   const items = useMemo(
     () => cart
@@ -2909,6 +2992,32 @@ function Checkout({ cart, setPage, addToCart }) {
   const manualOn = !!manualCfg.enabled && (manualCfg.bank || manualCfg.cashapp || manualCfg.zelle || manualCfg.crypto);
   const [payMethod, setPayMethod] = useState(cardOn ? "card" : (manualCfg.bank ? "bank" : manualCfg.crypto ? "crypto" : "card"));
   const [anet, setAnet] = useState(null); // { token, reference, env } while the card modal is open
+  // Inline card form (Accept.js). Falls back to the pop-up form if it isn't configured.
+  const [acceptCfg, setAcceptCfg] = useState(null);
+  const inlineCard = !!(cardOn && acceptCfg && acceptCfg.enabled);
+  const [card, setCard] = useState({ number: "", exp: "", cvc: "" }); // never saved anywhere
+  const [cardTouched, setCardTouched] = useState({});
+  const [billSame, setBillSame] = useState(true);
+  const [bill, setBill] = useState({ name: "", address: "", city: "", state: "", zip: "", country: "" });
+  useEffect(() => {
+    if (!cardOn) return;
+    let alive = true;
+    (async () => {
+      try {
+        const r = await fetch(API_BASE + "/api/anet/accept-config");
+        const d = await r.json();
+        if (alive && d && d.enabled) { setAcceptCfg(d); loadAcceptJs(d.env).catch(() => {}); }
+      } catch (_) { /* pop-up form stays as the fallback */ }
+    })();
+    return () => { alive = false; };
+  }, []);
+  const cardBrand = cardBrandOf(card.number);
+  const cardValid = {
+    number: luhnOk(card.number),
+    exp: !!expiryParts(card.exp),
+    cvc: new RegExp(cardBrand === "amex" ? "^\\d{4}$" : "^\\d{3}$").test(card.cvc),
+  };
+  const billValid = billSame || (bill.name.trim().length >= 2 && bill.address.trim().length >= 3 && bill.city.trim().length >= 2 && bill.zip.trim().length >= 2);
   const [step, setStep] = useState("shipping"); // shipping | payment
   const [touched, setTouched] = useState({});
   const [remember, setRemember] = useState(true);
@@ -3021,7 +3130,51 @@ function Checkout({ cart, setPage, addToCart }) {
   const shippingValid = fieldValid.name && fieldValid.email && fieldValid.address && fieldValid.city && fieldValid.zip && fieldValid.country;
   const canSubmit = items.length > 0 && certified && form.name && form.email && form.address;
 
+  const payInline = async () => {
+    if (!canSubmit) return;
+    setCardTouched({ number: true, exp: true, cvc: true, bill: true });
+    if (!cardValid.number || !cardValid.exp || !cardValid.cvc) { setStatus("error"); setErrorMsg("Please check your card number, expiry and security code."); return; }
+    if (!billValid) { setStatus("error"); setErrorMsg("Please fill in your billing address."); return; }
+    setStatus("loading"); setErrorMsg(""); saveInfo();
+    try {
+      const Accept = await loadAcceptJs(acceptCfg.env);
+      const exp = expiryParts(card.exp);
+      const billing = billSame ? form : bill;
+      const opaque = await new Promise((resolve, reject) => {
+        Accept.dispatchData({
+          authData: { clientKey: acceptCfg.clientKey, apiLoginID: acceptCfg.apiLoginId },
+          cardData: { cardNumber: card.number.replace(/\D/g, ""), month: exp.month, year: exp.year, cardCode: card.cvc, zip: String(billing.zip || "").trim().slice(0, 20), fullName: String(billing.name || "").trim().slice(0, 64) },
+        }, (resp) => {
+          if (resp && resp.messages && resp.messages.resultCode === "Ok" && resp.opaqueData) resolve(resp.opaqueData);
+          else {
+            const m = resp && resp.messages && resp.messages.message && resp.messages.message[0];
+            reject(new Error((m && m.text) || "Your card details couldn't be verified. Please check them and try again."));
+          }
+        });
+      });
+      const res = await fetch(API_BASE + "/api/anet/charge", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          promo: appliedPromo ? appliedPromo.code : null,
+          items: items.map((i) => ({ variantId: i.variantId, qty: i.qty })),
+          email: form.email, code: appliedCode ? appliedCode.code : null, customer: form,
+          certifiedResearchUse: certified,
+          billTo: billSame ? null : bill,
+          opaqueData: { dataDescriptor: opaque.dataDescriptor, dataValue: opaque.dataValue },
+        }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok || !d.ok) throw new Error(d.error || "Your card was not approved. Please try another card.");
+      setCard({ number: "", exp: "", cvc: "" }); setCardTouched({});
+      setStatus("idle");
+      await handleCardApproved({ responseCode: "1", transId: d.transId }, d.reference, d.held ? "Payment under review" : "Paid");
+    } catch (err) {
+      setStatus("error"); setErrorMsg(err.message || "Card payment failed. Please try again.");
+    }
+  };
+
   const payWithCard = async () => {
+    if (inlineCard) return payInline();
     if (!canSubmit) return;
     setStatus("loading"); setErrorMsg(""); saveInfo();
     try {
@@ -3038,8 +3191,8 @@ function Checkout({ cart, setPage, addToCart }) {
     }
   };
 
-  const handleCardApproved = async (resp) => {
-    const ref = anet ? anet.reference : null;
+  const handleCardApproved = async (resp, refOverride, statusLabel) => {
+    const ref = refOverride || (anet ? anet.reference : null);
     setAnet(null);
     if (!resp || String(resp.responseCode) !== "1") {
       setStatus("error");
@@ -3055,7 +3208,7 @@ function Checkout({ cart, setPage, addToCart }) {
       preorder: items.some((i) => isPreorder(i.product)),
       placedAt: new Date().toISOString(),
     };
-    const placedOrder = { reference: ref || ("LP-" + Date.now().toString(36).toUpperCase()), status: "Paid", ...summary };
+    const placedOrder = { reference: ref || ("LP-" + Date.now().toString(36).toUpperCase()), status: statusLabel || "Paid", ...summary };
 
     // Backup confirmation. Authorize.Net's webhook normally marks the order paid,
     // but if it's slow, retrying, or disabled, this tells our server to verify the
@@ -3165,7 +3318,7 @@ function Checkout({ cart, setPage, addToCart }) {
       <p style={{ fontSize: 13, color: "var(--muted)", marginBottom: 26, display: "flex", alignItems: "center", gap: 7 }}>
         <Lock size={13} color="var(--gold-bright)" style={{ flexShrink: 0 }} />
         {cardOn
-          ? "Pay securely by credit or debit card. Your payment is processed by Authorize.Net — card details never touch our site."
+          ? (inlineCard ? "Pay securely by credit or debit card. Card details go straight to Authorize.Net and never reach our servers." : "Pay securely by credit or debit card. Your payment is processed by Authorize.Net — card details never touch our site.")
           : "Card checkout runs on the live site. This preview can't process real payments."}
       </p>
       <div className="lp-co-steps">
@@ -3218,18 +3371,82 @@ function Checkout({ cart, setPage, addToCart }) {
             <div style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.55 }}>{form.email}</div>
           </div>
           <div style={{ border: "1px solid var(--line)", padding: "22px 24px", marginBottom: 18 }}>
-          <div className="lp-eyebrow" style={{ marginBottom: 16, display: "flex", alignItems: "center", gap: 8 }}><Lock size={13} color="var(--gold)" /> Payment</div>
+          <div className="lp-serif" style={{ fontSize: 22, marginBottom: 6 }}>Choose how to pay</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 13, color: "var(--gold-bright)", marginBottom: 18 }}><Lock size={13} /> Encrypted end to end · 256-bit SSL</div>
           {(manualOn || cardOn) ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {cardOn && (
                 <label style={{ display: "flex", gap: 12, alignItems: "flex-start", border: payMethod === "card" ? "1px solid var(--gold)" : "1px solid var(--line)", padding: "14px 16px", cursor: "pointer" }}>
                   <input type="radio" name="paymethod" checked={payMethod === "card"} onChange={() => setPayMethod("card")} style={{ width: "auto", marginTop: 3, accentColor: "#C9A05C" }} />
                   <span style={{ fontSize: 13, lineHeight: 1.6 }}>
-                    <strong style={{ color: "var(--cream)" }}>Credit / Debit Card</strong>
-                    <br />
-                    <span style={{ color: "var(--muted)" }}>Pay securely by card. Processed by Authorize.Net — your card details never touch our site.</span>
+                    <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+                      <strong style={{ color: "var(--cream)" }}>Credit / Debit Card</strong>
+                      <span className="lp-co-cards" aria-label="Accepted cards">
+                        <span className="lp-co-cb lp-co-visa">VISA</span>
+                        <span className="lp-co-cb lp-co-mc"><i /><i /></span>
+                        <span className="lp-co-cb lp-co-amex">AMEX</span>
+                        <span className="lp-co-cb lp-co-disc">DISC<b />VER</span>
+                      </span>
+                    </span>
+                    <span style={{ color: "var(--muted)" }}>{inlineCard ? "Enter your card below. It goes straight to Authorize.Net, never to our servers." : "Pay securely by card. Processed by Authorize.Net — your card details never touch our site."}</span>
                   </span>
                 </label>
+              )}
+              {inlineCard && payMethod === "card" && (
+                <div className="lp-cc">
+                  <div className="lp-cc-row">
+                    <label className="lp-cc-field lp-cc-num">
+                      <span className="lp-cc-label">Card number</span>
+                      <span className="lp-cc-wrap">
+                        <input type="text" inputMode="numeric" autoComplete="cc-number" name="cardnumber" placeholder="1234 1234 1234 1234"
+                          value={card.number} onChange={(e) => setCard((c) => ({ ...c, number: fmtCardNumber(e.target.value) }))}
+                          onBlur={() => setCardTouched((t) => ({ ...t, number: true }))}
+                          className={cardTouched.number && !cardValid.number ? "bad" : ""} aria-invalid={cardTouched.number && !cardValid.number} />
+                        {cardBrand && <span className={`lp-co-cb lp-co-${cardBrand} lp-cc-brand`}>{cardBrand === "visa" ? "VISA" : cardBrand === "amex" ? "AMEX" : cardBrand === "disc" ? <>DISC<b />VER</> : <><i /><i /></>}</span>}
+                      </span>
+                    </label>
+                    <label className="lp-cc-field">
+                      <span className="lp-cc-label">Expiry</span>
+                      <input type="text" inputMode="numeric" autoComplete="cc-exp" name="cc-exp" placeholder="MM / YY"
+                        value={card.exp} onChange={(e) => setCard((c) => ({ ...c, exp: fmtExpiry(e.target.value, c.exp) }))}
+                        onBlur={() => setCardTouched((t) => ({ ...t, exp: true }))}
+                        className={cardTouched.exp && !cardValid.exp ? "bad" : ""} aria-invalid={cardTouched.exp && !cardValid.exp} />
+                    </label>
+                    <label className="lp-cc-field">
+                      <span className="lp-cc-label">CVC</span>
+                      <input type="text" inputMode="numeric" autoComplete="cc-csc" name="cvc" placeholder={cardBrand === "amex" ? "4 digits" : "CVC"} maxLength={4}
+                        value={card.cvc} onChange={(e) => setCard((c) => ({ ...c, cvc: e.target.value.replace(/\D/g, "").slice(0, 4) }))}
+                        onBlur={() => setCardTouched((t) => ({ ...t, cvc: true }))}
+                        className={cardTouched.cvc && !cardValid.cvc ? "bad" : ""} aria-invalid={cardTouched.cvc && !cardValid.cvc} />
+                    </label>
+                  </div>
+                  {(cardTouched.number && !cardValid.number) && <div className="lp-cc-err">Check the card number.</div>}
+                  {(cardTouched.exp && !cardValid.exp) && <div className="lp-cc-err">Enter a valid expiry date (MM / YY).</div>}
+                  {(cardTouched.cvc && !cardValid.cvc) && <div className="lp-cc-err">Enter the {cardBrand === "amex" ? "4" : "3"}-digit security code.</div>}
+                  <div className="lp-cc-perks">
+                    <span><Lock size={13} /> Encrypted by Authorize.Net</span>
+                    <span><Truck size={13} /> Tracked shipping</span>
+                  </div>
+                  <label className="lp-cc-same">
+                    <input type="checkbox" checked={billSame} onChange={(e) => setBillSame(e.target.checked)} style={{ width: "auto", accentColor: "#C9A05C" }} />
+                    Billing address same as shipping
+                  </label>
+                  {!billSame && (
+                    <div className="lp-cc-bill">
+                      <input placeholder="Name on card" autoComplete="billing name" value={bill.name} onChange={(e) => setBill((b) => ({ ...b, name: e.target.value }))} />
+                      <input placeholder="Billing street address" autoComplete="billing street-address" value={bill.address} onChange={(e) => setBill((b) => ({ ...b, address: e.target.value }))} />
+                      <div className="lp-cc-row2">
+                        <input placeholder="City" autoComplete="billing address-level2" value={bill.city} onChange={(e) => setBill((b) => ({ ...b, city: e.target.value }))} />
+                        <input placeholder="State" autoComplete="billing address-level1" value={bill.state} onChange={(e) => setBill((b) => ({ ...b, state: e.target.value }))} />
+                      </div>
+                      <div className="lp-cc-row2">
+                        <input placeholder="ZIP" autoComplete="billing postal-code" value={bill.zip} onChange={(e) => setBill((b) => ({ ...b, zip: e.target.value }))} />
+                        <input placeholder="Country" autoComplete="billing country-name" value={bill.country} onChange={(e) => setBill((b) => ({ ...b, country: e.target.value }))} />
+                      </div>
+                      {cardTouched.bill && !billValid && <div className="lp-cc-err">Fill in the billing address for this card.</div>}
+                    </div>
+                  )}
+                </div>
               )}
               {manualCfg.bank && (
                 <label style={{ display: "flex", gap: 12, alignItems: "flex-start", border: payMethod === "bank" ? "1px solid var(--gold)" : "1px solid var(--line)", padding: "14px 16px", cursor: "pointer" }}>
@@ -3279,7 +3496,6 @@ function Checkout({ cart, setPage, addToCart }) {
             </div>
           )}
           </div>
-          <PaymentTrust />
 
           <div style={{ border: "1px solid var(--line)", padding: "22px 24px", marginBottom: 18 }}>
           <div className="lp-eyebrow" style={{ marginBottom: 16 }}>Buyer Certification</div>
@@ -3325,17 +3541,32 @@ function Checkout({ cart, setPage, addToCart }) {
             })}
 
             {(() => {
-              const bac = PRODUCTS.find((pr) => pr.id === "p27");
-              const hasBac = items.some((i) => i.id === "p27");
-              if (!bac || hasBac || subtotal >= FREE_WATER_THRESHOLD) return null; // free vial already included
-              const v = bac.variants[0];
+              // "Add to your order": bac water (unless it's already free) + top sellers not in the cart.
+              const inCart = new Set(items.map((i) => i.id));
+              const picks = ["p27", "p08", "p34", "p01", "p21", "p29"]
+                .filter((id) => !inCart.has(id) && !(id === "p27" && subtotal >= FREE_WATER_THRESHOLD))
+                .map((id) => PRODUCTS.find((pr) => pr.id === id))
+                .filter((pr) => pr && !isSoldOut(pr))
+                .slice(0, 3);
+              if (!picks.length) return null;
               return (
-                <div className="lp-co-upsell">
-                  <div style={{ flex: 1, minWidth: 150 }}>
-                    <div style={{ fontSize: 13, color: "var(--cream)", marginBottom: 3 }}>Add bacteriostatic water</div>
-                    <div style={{ fontSize: 11.5, color: "var(--muted)", lineHeight: 1.5 }}>Needed to reconstitute lyophilized compounds · ${usd2(v.price)}</div>
+                <div style={{ margin: "6px 0 4px" }}>
+                  <div className="lp-co-eyebrow">Add to your order</div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    {picks.map((pr) => {
+                      const v = pr.variants[0];
+                      return (
+                        <div key={pr.id} className="lp-co-addrow">
+                          <span className="lp-co-thumb" style={{ width: 44, height: 44 }}><ProductImg id={pr.id} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} fallback={<VialIcon size={22} />} /></span>
+                          <span style={{ flex: 1, minWidth: 0 }}>
+                            <span style={{ display: "block", fontSize: 14, color: "var(--cream)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{pr.name}</span>
+                            <span style={{ display: "block", fontSize: 12.5, color: "var(--gold-bright)" }}>${usd2(v.price)}{pr.variants.length > 1 ? ` · ${v.size.replace(" / vial", "")}` : ""}</span>
+                          </span>
+                          <button type="button" className="lp-co-addbtn" onClick={() => addToCart(pr.id, v.id, 1)}><ShoppingBag size={13} /> Add</button>
+                        </div>
+                      );
+                    })}
                   </div>
-                  <button type="button" className="lp-btn" onClick={() => addToCart(bac.id, v.id, 1)} style={{ fontSize: 12, whiteSpace: "nowrap" }}>+ Add</button>
                 </div>
               );
             })()}
