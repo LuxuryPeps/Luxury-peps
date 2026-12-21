@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
-import { Award, ShoppingBag, X, Menu, ChevronRight, ChevronLeft, Check, Minus, Plus, Beaker, ShieldCheck, Truck, Mail, FileText, AlertCircle, Loader2, Lock, LogOut, Eye, EyeOff, Phone, Sparkles, Star, Search, MessageCircle, Send, Copy, Share2, TrendingUp, Wallet, DollarSign, LayoutDashboard, Ruler, Flame, User } from "lucide-react";
+import { Award, ShoppingBag, X, Menu, ChevronRight, ChevronLeft, Check, Minus, Plus, Beaker, ShieldCheck, Truck, Mail, FileText, AlertCircle, Loader2, Lock, LogOut, Eye, EyeOff, Phone, Sparkles, Star, Search, MessageCircle, Send, Copy, Share2, TrendingUp, Wallet, DollarSign, LayoutDashboard, Ruler, Flame, User, ArrowRight, Layers } from "lucide-react";
 
 // ─────────────────────────────────────────────────────────────────────────
 // SITE CONFIG — edit these once and they propagate across the whole site
@@ -207,6 +207,66 @@ const FONTS = (
     @media (max-width: 640px) { .lp-gal-arrow { display: none; } }
     .lp-apparel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start; }
     @media (max-width: 820px) { .lp-apparel-grid { grid-template-columns: 1fr !important; gap: 30px; } }
+    /* ---- Cart lines: one row on desktop, two rows on phones ---- */
+    .lp-cart-line { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto 84px 36px; grid-template-areas: "img info qty price remove"; align-items: center; column-gap: 16px; padding: 20px 0; border-bottom: 1px solid var(--line); }
+    .lp-cart-img { grid-area: img; width: 96px; height: 120px; display: flex; align-items: center; justify-content: center; }
+    .lp-cart-info { grid-area: info; min-width: 0; }
+    .lp-cart-qty { grid-area: qty; display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; justify-self: start; }
+    .lp-cart-qty button { background: none; border: none; color: var(--cream); width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .lp-cart-qty span { min-width: 22px; text-align: center; }
+    .lp-cart-price { grid-area: price; text-align: right; }
+    .lp-cart-remove { grid-area: remove; background: none; border: none; color: var(--muted); cursor: pointer; width: 36px; height: 40px; display: flex; align-items: center; justify-content: center; justify-self: end; }
+    @media (max-width: 640px) {
+      .lp-cart-line { grid-template-columns: 72px minmax(0, 1fr) auto; grid-template-areas: "img info remove" "img qty price"; row-gap: 10px; column-gap: 12px; padding: 16px 0; }
+      .lp-cart-img { width: 72px; height: 90px; }
+      .lp-cart-img img { max-width: 70px !important; max-height: 90px !important; }
+      .lp-cart-remove { align-self: start; }
+    }
+    /* ---- Home page (matches the shop page) ---- */
+    .lp-hm { overflow-x: hidden; }
+    .lp-hm-hero { position: relative; max-width: 1240px; margin: 0 auto; padding: clamp(56px, 9vw, 110px) 24px 46px; text-align: center; }
+    .lp-hm-glow { position: absolute; left: 50%; top: 0; width: min(900px, 120vw); height: 100%; transform: translateX(-50%); background: radial-gradient(50% 55% at 50% 40%, rgba(176,130,67,0.16), transparent 72%); pointer-events: none; }
+    .lp-hm-hero > *:not(.lp-hm-glow) { position: relative; }
+    .lp-hm-title { font-size: clamp(46px, 8vw, 92px); font-weight: 400; line-height: 1.02; letter-spacing: -0.015em; margin: 20px 0 16px; }
+    .lp-hm-cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 30px 0 34px; }
+    .lp-hm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: inherit; font-size: 15px; font-weight: 600; color: var(--gold-bright); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 14px 26px; cursor: pointer; transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease; }
+    .lp-hm-btn:hover { border-color: var(--gold); }
+    .lp-hm-btn-solid { background: var(--gold-bright); color: var(--bg); border-color: var(--gold-bright); }
+    .lp-hm-btn-solid:hover { background: var(--gold); border-color: var(--gold); }
+    .lp-hm-stats { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+    .lp-hm-stat { display: inline-flex; align-items: baseline; gap: 8px; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 9px 18px; font-size: 12.5px; color: var(--muted); }
+    .lp-hm-stat .lp-serif { font-size: 19px; color: var(--cream); }
+    .lp-hm-sec { max-width: 1240px; margin: 0 auto; padding: 40px 24px; }
+    .lp-hm-head { text-align: center; }
+    .lp-hm-h2 { font-size: clamp(28px, 4vw, 40px); font-weight: 500; line-height: 1.1; margin: 14px 0 10px; text-align: center; }
+    .lp-hm-rowhead { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; margin-bottom: 22px; }
+    .lp-hm-rowhead .lp-hm-h2 { margin-bottom: 0; }
+    .lp-hm-grid { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 1080px) { .lp-hm-grid { grid-template-columns: repeat(2, 1fr); } }
+    .lp-hm-trust { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+    @media (max-width: 980px) { .lp-hm-trust { grid-template-columns: repeat(2, 1fr); } }
+    .lp-hm-trustcard { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 24px 22px; }
+    .lp-hm-icon { width: 44px; height: 44px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--gold-bright); background: radial-gradient(circle at 50% 35%, var(--brown-deep), var(--panel)); border: 1px solid var(--line); }
+    .lp-hm-bundles { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 22px; }
+    .lp-hm-bundle { padding: 22px; }
+    .lp-hm-bundle:hover { transform: none; }
+    .lp-hm-bundlefoot { margin-top: auto; display: flex; flex-direction: column; gap: 14px; }
+    .lp-hm-band { display: flex; align-items: center; gap: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 22px 26px; }
+    .lp-hm-band p { flex: 1; color: var(--muted); font-size: 14px; line-height: 1.6; margin: 0; }
+    @media (max-width: 640px) {
+      .lp-hm-hero { padding: 44px 16px 30px; }
+      .lp-hm-cta { flex-direction: column; align-items: stretch; margin: 24px 0 26px; }
+      .lp-hm-btn { width: 100%; }
+      .lp-hm-stat { padding: 7px 13px; font-size: 11.5px; }
+      .lp-hm-stat .lp-serif { font-size: 16px; }
+      .lp-hm-sec { padding: 26px 14px; }
+      .lp-hm-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+      .lp-hm-trust { grid-template-columns: 1fr 1fr; gap: 12px; }
+      .lp-hm-trustcard { padding: 18px 14px; border-radius: 16px; }
+      .lp-hm-trustcard p { font-size: 12.5px !important; }
+      .lp-hm-band { flex-direction: column; text-align: center; padding: 22px 18px; }
+      .lp-hm-band .lp-hm-btn { width: 100%; }
+    }
     /* ---- Shop page (catalog) ---- */
     .lp-sh-pill { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; letter-spacing: 0.04em; color: var(--gold-bright); border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 7px 14px; }
     .lp-sh-title { font-size: clamp(36px, 6vw, 64px); font-weight: 500; line-height: 1.05; margin: 18px 0 14px; letter-spacing: -0.01em; }
@@ -337,6 +397,8 @@ const FONTS = (
       }
       .lp-mobile-link:active { background: var(--panel-2); }
       .lp-footer-grid { grid-template-columns: 1fr !important; gap: 28px !important; }
+      .lp-footer .lp-nav-link { min-height: 40px; display: flex; align-items: center; }
+      .lp-footer .lp-footer-grid > div > div[style] { gap: 2px !important; }
       .lp-detail-grid { grid-template-columns: 1fr !important; }
     }
     input, select {
@@ -1362,9 +1424,9 @@ function Header({ page, setPage, cartCount, userEmail, onLogout, onSignIn }) {
 
 function Footer({ setPage, openAllCoas }) {
   return (
-    <footer style={{ borderTop: "1px solid var(--line)", marginTop: 80 }}>
+    <footer className="lp-footer" style={{ borderTop: "1px solid var(--line)", marginTop: 80 }}>
       <div style={{ maxWidth: 1600, margin: "0 auto", padding: "48px 28px 28px" }}>
-        <div className="lp-footer-grid" style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr 1fr", gap: 32, marginBottom: 32 }}>
+        <div className="lp-footer-grid" style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr 1fr 1fr", gap: 32, marginBottom: 32 }}>
           <div>
             <div style={{ marginBottom: 12 }}>
               <img src={LOGO_SRC} alt="Luxury Peps" style={{ height: 52, width: "auto", display: "block" }} />
@@ -1419,11 +1481,16 @@ function Footer({ setPage, openAllCoas }) {
   );
 }
 
-function Home({ setPage, addToCart, openProduct }) {
+function Home({ setPage, addToCart, openProduct, openCoa, openCategory }) {
   const [addedBundle, setAddedBundle] = useState(null);
-  // Flagship compound used as the hero specimen. p21 (GLP-3 RT) has verified data
-  // and is not one of the spec cards flagged for correction.
-  const hero = PRODUCTS.find((p) => p.id === "p21") || PRODUCTS[0];
+  const [ratings, setRatings] = useState({});
+  useEffect(() => { let alive = true; (async () => { const s = await fetchReviewSummary(); if (alive) setRatings(s); })(); return () => { alive = false; }; }, []);
+  // Bestsellers first (in catalog order), topped up from the catalog so the row is always 4.
+  const featured = useMemo(() => {
+    const best = PRODUCTS.filter((p) => BESTSELLER_IDS.has(p.id) && !isSoldOut(p));
+    const rest = PRODUCTS.filter((p) => !best.includes(p) && !isSoldOut(p));
+    return [...best, ...rest].slice(0, 4);
+  }, []);
   const addBundle = (bundle) => {
     bundle.items.forEach((id) => {
       const prod = PRODUCTS.find((p) => p.id === id);
@@ -1432,104 +1499,105 @@ function Home({ setPage, addToCart, openProduct }) {
     setAddedBundle(bundle.id);
     setTimeout(() => setAddedBundle((c) => (c === bundle.id ? null : c)), 1800);
   };
+  const goCategory = (id) => (openCategory ? openCategory(id) : setPage("shop"));
 
   return (
-    <div className="lp-fade">
-      <section style={{ maxWidth: 1240, margin: "0 auto", padding: "clamp(52px, 8vw, 100px) 28px clamp(34px, 5vw, 60px)" }}>
-        <div className="lp-hero">
-          <div>
-            <div className="lp-eyebrow" style={{ marginBottom: 20 }}>Reference-Grade · HPLC-Verified · Catalogued</div>
-            <h1 className="lp-serif" style={{ fontSize: "clamp(46px, 7.2vw, 88px)", lineHeight: 0.98, fontWeight: 400, letterSpacing: "-0.015em", marginBottom: 22 }}>
-              Purity,<br /><span style={{ fontStyle: "italic", color: "var(--gold-bright)" }}>refined</span>.
-            </h1>
-            <p style={{ color: "var(--muted)", maxWidth: 468, margin: "0 0 34px", fontSize: 16.5, lineHeight: 1.75 }}>
-              A catalogued house of research peptides — HPLC lab-tested, with the lab
-              reports posted for you to check.
-            </p>
-            <div className="lp-hero-cta" style={{ marginBottom: 42 }}>
-              <button className="lp-btn lp-btn-solid" onClick={() => setPage("shop")}>Enter the Catalog</button>
-              <button className="lp-btn" onClick={() => setPage("guide")}>The Research Guide</button>
-            </div>
-            <div className="lp-hero-stats">
-              {[[String(PRODUCTS.length), "compounds catalogued"], ["\u2265 98%", "HPLC purity, per lab report"], [String(Object.keys(LAB_REPORTS).length), "lab reports posted"]].map(([n, l], idx) => (
-                <div key={idx} style={{ display: "flex", flexDirection: "column", lineHeight: 1.1 }}>
-                  <span className="lp-serif" style={{ fontSize: 23, color: "var(--cream)" }}>{n}</span>
-                  <span style={{ fontSize: 11, color: "var(--muted)", letterSpacing: "0.03em", marginTop: 5 }}>{l}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div style={{ position: "relative", display: "flex", justifyContent: "center" }}>
-            <div style={{ position: "absolute", inset: "-8% -4%", background: "radial-gradient(58% 52% at 50% 40%, rgba(176,130,67,0.20), transparent 72%)", pointerEvents: "none" }} />
-            <button
-              onClick={() => openProduct && openProduct(hero.id)}
-              title={"View " + hero.name}
-              style={{ position: "relative", width: "min(380px, 84vw)", background: "var(--panel)", border: "1px solid var(--line)", padding: 0, cursor: "pointer", textAlign: "left", overflow: "hidden", transition: "border-color 0.25s ease, transform 0.25s ease" }}
-              onMouseEnter={(e) => { e.currentTarget.style.borderColor = "var(--gold)"; e.currentTarget.style.transform = "translateY(-3px)"; }}
-              onMouseLeave={(e) => { e.currentTarget.style.borderColor = "var(--line)"; e.currentTarget.style.transform = "none"; }}
-            >
-              <div style={{ position: "relative", aspectRatio: "4 / 5", background: "var(--panel-2)" }}>
-                <ProductImg id={hero.id} alt={hero.name} priority style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} fallback={<div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%" }}><VialIcon size={52} /></div>} />
-                <span style={{ position: "absolute", top: 12, left: 12, fontSize: 9, letterSpacing: "0.15em", textTransform: "uppercase", color: "var(--gold-bright)", background: "rgba(10,7,5,0.72)", border: "1px solid var(--line)", padding: "5px 9px" }}>Featured Specimen</span>
-              </div>
-              <div style={{ padding: "15px 18px", borderTop: "1px solid var(--line)" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, marginBottom: 8 }}>
-                  <span className="lp-serif" style={{ fontSize: 20, color: "var(--cream)" }}>{hero.name}</span>
-                  <span style={{ fontSize: 11, color: "var(--muted)" }}>No. {hero.no}</span>
-                </div>
-                <div style={{ fontSize: 11.5, color: "var(--gold)", letterSpacing: "0.02em" }}>{hero.purity} HPLC · {hero.form.replace(" Powder", "")} · View →</div>
-              </div>
-            </button>
-          </div>
+    <div className="lp-fade lp-hm">
+      {/* hero */}
+      <section className="lp-hm-hero">
+        <div className="lp-hm-glow" aria-hidden="true" />
+        <span className="lp-sh-pill"><Beaker size={13} /> HPLC lab-tested · Made in the USA</span>
+        <h1 className="lp-serif lp-hm-title">
+          Purity, <span style={{ fontStyle: "italic", color: "var(--gold-bright)" }}>refined</span>.
+        </h1>
+        <p className="lp-sh-sub">Research peptides with the actual lab report posted on every product it covers. Check the numbers before you order.</p>
+        <div className="lp-hm-cta">
+          <button className="lp-hm-btn lp-hm-btn-solid" onClick={() => setPage("shop")}>Shop the catalog <ArrowRight size={15} /></button>
+          <button className="lp-hm-btn" onClick={() => setPage("guide")}>Research guide</button>
         </div>
-      </section>
-
-      {/* Single clean dominant peak — what a high-purity compound looks like on HPLC. */}
-      <div style={{ maxWidth: 1240, margin: "0 auto", padding: "0 28px" }} aria-hidden="true">
-        <svg viewBox="0 0 1200 56" width="100%" height="44" preserveAspectRatio="none" style={{ display: "block", opacity: 0.55 }}>
-          <path d="M0 48 L475 48 L500 6 L525 48 L720 48 L735 40 L750 48 L1200 48" style={{ fill: "none", stroke: "var(--gold)", strokeWidth: 1.25 }} />
-        </svg>
-      </div>
-
-      <section style={{ maxWidth: 1240, margin: "0 auto", padding: "40px 28px 100px" }}>
-        <div className="lp-trust-grid">
-          {[
-            { icon: <Beaker size={20} />, t: "7\u00D7 HPLC-Verified", d: "Every compound verified across multiple independent HPLC passes before listing." },
-            { icon: <ShieldCheck size={20} />, t: "Research Use Only", d: "Compounds are supplied exclusively for qualified laboratory research." },
-            { icon: <Truck size={20} />, t: "Discreet Fulfilment", d: "Cold-chain handling and unmarked packaging on every order." },
-            { icon: <Award size={20} />, t: "USA Made & Tested", d: "Compounded and third-party tested in the United States." },
-          ].map((f, i) => (
-            <div key={i}>
-              <div style={{ color: "var(--gold)", marginBottom: 14 }}>{f.icon}</div>
-              <div className="lp-serif" style={{ fontSize: 19, marginBottom: 8 }}>{f.t}</div>
-              <p style={{ fontSize: 13.5, color: "var(--muted)", lineHeight: 1.7 }}>{f.d}</p>
+        <div className="lp-hm-stats">
+          {[[String(PRODUCTS.length), "compounds"], ["\u2265 98%", "HPLC purity"], [String(Object.keys(LAB_REPORTS).length), "lab reports posted"]].map(([n, l]) => (
+            <div key={l} className="lp-hm-stat">
+              <span className="lp-serif">{n}</span>
+              <span>{l}</span>
             </div>
           ))}
         </div>
       </section>
 
-      <section style={{ maxWidth: 1600, margin: "0 auto", padding: "0 28px 110px" }}>
-        <hr className="lp-hairline" style={{ marginBottom: 50 }} />
-        <div className="lp-eyebrow" style={{ marginBottom: 10 }}>Curated Stacks</div>
-        <h2 className="lp-serif" style={{ fontSize: 34, fontWeight: 400, marginBottom: 8 }}>Bundle kits</h2>
-        <p style={{ color: "var(--muted)", fontSize: 14, marginBottom: 36, maxWidth: 560 }}>
+      {/* categories — same tiles as the shop page */}
+      <section className="lp-hm-sec" style={{ paddingTop: 0 }}>
+        <div className="lp-sh-cats lp-catpills" style={{ marginBottom: 0 }}>
+          {CATEGORIES.map((c) => {
+            const img = CATEGORY_TILE_IMAGE[c.id];
+            return (
+              <button key={c.id} onClick={() => goCategory(c.id)} className="lp-sh-cattile">
+                <span className="lp-sh-catimg">
+                  {img ? <ProductImg id={img} alt="" style={{ width: "100%", height: "100%", objectFit: "contain" }} fallback={<VialIcon size={34} />} /> : <VialIcon size={34} />}
+                </span>
+                <span className="lp-sh-catlabel">{c.id === "all" ? "All products" : c.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* bestsellers */}
+      <section className="lp-hm-sec">
+        <div className="lp-hm-rowhead">
+          <div>
+            <span className="lp-sh-pill"><Flame size={13} /> Bestsellers</span>
+            <h2 className="lp-serif lp-hm-h2" style={{ textAlign: "left" }}>Most ordered</h2>
+          </div>
+          <button className="lp-sh-sortpill" style={{ padding: "10px 16px" }} onClick={() => setPage("shop")}>View all <ArrowRight size={14} /></button>
+        </div>
+        <div className="lp-sh-grid lp-hm-grid">
+          {featured.map((p) => (
+            <ShopCard key={p.id} p={p} openProduct={openProduct} addToCart={addToCart} rating={ratings[p.id]} openCoa={openCoa} />
+          ))}
+        </div>
+      </section>
+
+      {/* trust */}
+      <section className="lp-hm-sec">
+        <div className="lp-hm-trust">
+          {[
+            { icon: <Beaker size={20} />, t: "7\u00D7 HPLC-Verified", d: "Every compound verified across multiple independent HPLC passes before listing." },
+            { icon: <FileText size={20} />, t: "Lab reports posted", d: "Tap COA on any product card to see its actual lab report." },
+            { icon: <Truck size={20} />, t: "Discreet shipping", d: `Unmarked packaging. Free bacteriostatic water on orders $${FREE_WATER_THRESHOLD}+.` },
+            { icon: <Award size={20} />, t: "USA Made & Tested", d: "Compounded and third-party tested in the United States." },
+          ].map((f) => (
+            <div key={f.t} className="lp-hm-trustcard">
+              <span className="lp-hm-icon">{f.icon}</span>
+              <div className="lp-serif" style={{ fontSize: 18, margin: "14px 0 6px" }}>{f.t}</div>
+              <p style={{ fontSize: 13.5, color: "var(--muted)", lineHeight: 1.65 }}>{f.d}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="lp-hm-sec">
+        <div className="lp-hm-head">
+          <span className="lp-sh-pill"><Layers size={13} /> Curated Stacks</span>
+          <h2 className="lp-serif lp-hm-h2">Bundle kits</h2>
+        </div>
+        <p className="lp-sh-sub" style={{ textAlign: "center", marginBottom: 30 }}>
           Pre-built research stacks that pair commonly studied compounds together — add every vial to your
           cart in a single tap. Volume pricing still applies automatically when you order multiples of a vial.
         </p>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(270px, 1fr))", gap: 22 }}>
+        <div className="lp-hm-bundles">
           {BUNDLES.map((b) => {
             const { prods, fullCents, kitCents, discountCents, pct } = bundlePricing(b);
             const added = addedBundle === b.id;
             return (
-              <div key={b.id} className="lp-card" style={{ padding: 22, display: "flex", flexDirection: "column" }}>
+              <div key={b.id} className="lp-sh-card lp-hm-bundle" style={{ cursor: "default" }}>
                 <div style={{ display: "flex", gap: 8, marginBottom: 16, alignItems: "flex-start" }}>
                   {prods.map((p) => (
-                    <div key={p.id} style={{ width: 52, height: 78, background: "var(--panel-2)", border: "1px solid var(--line)", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+                    <div key={p.id} style={{ width: 52, height: 66, background: "var(--panel-2)", border: "1px solid var(--line)", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
                       <ProductImg id={p.id} alt={p.name} style={{ width: "100%", height: "auto" }} fallback={<VialIcon size={26} />} />
                     </div>
                   ))}
-                  <span style={{ marginLeft: "auto", fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--bg)", background: "var(--gold)", padding: "3px 8px", fontWeight: 600, alignSelf: "flex-start" }}>
+                  <span style={{ marginLeft: "auto", fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--bg)", background: "var(--gold)", borderRadius: 999, padding: "3px 9px", whiteSpace: "nowrap", fontWeight: 600, alignSelf: "flex-start" }}>
                     {prods.length} vials
                   </span>
                 </div>
@@ -1538,25 +1606,33 @@ function Home({ setPage, addToCart, openProduct }) {
                 <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 16 }}>
                   Includes: {prods.map((p) => p.name).join(" · ")}
                 </div>
-                <div style={{ marginTop: "auto", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <div className="lp-hm-bundlefoot">
                   <div>
                     {discountCents > 0 ? (
                       <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
                         <span style={{ color: "var(--muted)", fontSize: 13, textDecoration: "line-through" }}>${cents2(fullCents)}</span>
                         <span style={{ color: "var(--gold-bright)", fontSize: 18 }}>${cents2(kitCents)}</span>
-                        <span style={{ fontSize: 10, color: "var(--gold)", border: "1px solid var(--line)", padding: "2px 6px", letterSpacing: "0.04em" }}>SAVE {Math.round(pct * 100)}%</span>
+                        <span style={{ fontSize: 10, color: "var(--gold)", border: "1px solid var(--line)", borderRadius: 999, padding: "2px 7px", letterSpacing: "0.04em" }}>SAVE {Math.round(pct * 100)}%</span>
                       </div>
                     ) : (
                       <span style={{ color: "var(--gold-bright)", fontSize: 18 }}>${cents2(fullCents)}</span>
                     )}
                   </div>
-                  <button className="lp-btn" style={{ padding: "9px 14px", fontSize: 11, display: "flex", alignItems: "center", gap: 5 }} onClick={() => addBundle(b)}>
+                  <button className="lp-sh-add" onClick={() => addBundle(b)}>
                     {added ? <><Check size={12} /> Added</> : <><Plus size={12} /> Add Kit</>}
                   </button>
                 </div>
               </div>
             );
           })}
+        </div>
+      </section>
+
+      <section className="lp-hm-sec" style={{ paddingBottom: 30 }}>
+        <div className="lp-hm-band">
+          <ShieldCheck size={22} color="var(--gold-bright)" />
+          <p>All products are sold strictly for laboratory research use. Not for human or veterinary use.</p>
+          <button className="lp-hm-btn lp-hm-btn-solid" onClick={() => setPage("shop")}>Browse all {PRODUCTS.length} compounds</button>
         </div>
       </section>
     </div>
@@ -1866,11 +1942,11 @@ function ShopCard({ p, openProduct, addToCart, rating, openCoa }) {
   );
 }
 
-function Shop({ setPage, openProduct, addToCart, openCoa, recentlyViewed = [] }) {
+function Shop({ setPage, openProduct, addToCart, openCoa, recentlyViewed = [], initialCategory = "all" }) {
   const [ratings, setRatings] = useState({});
   useEffect(() => { let alive = true; (async () => { const s = await fetchReviewSummary(); if (alive) setRatings(s); })(); return () => { alive = false; }; }, []);
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("all");
+  const [category, setCategory] = useState(CATEGORIES.some((c) => c.id === initialCategory) ? initialCategory : "all");
   const [sort, setSort] = useState("featured");
 
   const minPriceOf = (p) => Math.min(...p.variants.map((v) => v.price));
@@ -2623,30 +2699,30 @@ function Cart({ cart, setPage, updateQty, removeItem, addToCart }) {
       <h2 className="lp-serif" style={{ fontSize: 34, marginBottom: 36 }}>Your Cart</h2>
       <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
         {items.map((i) => (
-          <div key={`${i.id}_${i.variantId}`} style={{ display: "flex", alignItems: "center", gap: 16, padding: "20px 0", borderBottom: "1px solid var(--line)" }}>
-            <div style={{ width: 96, height: 120, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div key={`${i.id}_${i.variantId}`} className="lp-cart-line">
+            <div className="lp-cart-img">
               {i.product.kind === "apparel"
                 ? (i.product.flip
                     ? <img src={i.product.flip.front} alt={i.product.name} style={{ maxWidth: 92, maxHeight: 120, objectFit: "contain" }} />
                     : <ApparelGarment garment={i.product.garment} color={i.product.color} accent={i.product.accent} width={92} />)
                 : <ProductImg id={i.id} alt={i.product.name} style={{ maxWidth: 92, maxHeight: 120, height: "auto" }} fallback={<VialIcon size={64} />} />}
             </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div className="lp-serif" style={{ fontSize: 17 }}>{i.product.name}</div>
-              <div style={{ fontSize: 12, color: "var(--muted)" }}>{i.variant.size}</div>
+            <div className="lp-cart-info">
+              <div className="lp-serif" style={{ fontSize: 17, lineHeight: 1.3 }}>{i.product.name}</div>
+              <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>{i.variant.size}</div>
             </div>
-            <div style={{ display: "flex", alignItems: "center", border: "1px solid var(--line)" }}>
-              <button onClick={() => updateQty(i.id, i.variantId, Math.max(1, i.qty - 1))} style={{ background: "none", border: "none", color: "var(--cream)", padding: "8px 12px", cursor: "pointer" }}><Minus size={12} /></button>
-              <span style={{ padding: "0 12px" }}>{i.qty}</span>
-              <button onClick={() => updateQty(i.id, i.variantId, i.qty + 1)} style={{ background: "none", border: "none", color: "var(--cream)", padding: "8px 12px", cursor: "pointer" }}><Plus size={12} /></button>
+            <div className="lp-cart-qty">
+              <button aria-label="Decrease quantity" onClick={() => updateQty(i.id, i.variantId, Math.max(1, i.qty - 1))}><Minus size={13} /></button>
+              <span>{i.qty}</span>
+              <button aria-label="Increase quantity" onClick={() => updateQty(i.id, i.variantId, i.qty + 1)}><Plus size={13} /></button>
             </div>
-            <div style={{ width: 80, textAlign: "right" }}>
+            <div className="lp-cart-price">
               <div style={{ color: "var(--gold-bright)" }}>${cents2(lineOf(i).totalCents)}</div>
               {lineOf(i).pct > 0 && (
                 <div style={{ fontSize: 10, color: "var(--gold)" }}>−{Math.round(lineOf(i).pct * 100)}%</div>
               )}
             </div>
-            <button onClick={() => removeItem(i.id, i.variantId)} style={{ background: "none", border: "none", color: "var(--muted)", cursor: "pointer" }}><X size={16} /></button>
+            <button className="lp-cart-remove" aria-label={`Remove ${i.product.name}`} onClick={() => removeItem(i.id, i.variantId)}><X size={17} /></button>
           </div>
         ))}
       </div>
@@ -7536,6 +7612,8 @@ function LuxuryPepsStore({ userEmail, onLogout, onSignIn }) {
   // no public menu links. Falls back to home for "/" or anything unknown.
   const initialRoute = routeFromLocation();
   const [page, setPage] = useState(initialRoute.page);
+  const [shopCat, setShopCat] = useState("all"); // category picked from a homepage tile
+  useEffect(() => { if (page !== "shop") setShopCat("all"); }, [page]);
   // LIVE_STOCK is module-level (isSoldOut is a plain function), so bump this once
   // the fetch lands to trigger a single re-render with real stock applied.
   const [, setStockTick] = useState(0);
@@ -7680,8 +7758,8 @@ function LuxuryPepsStore({ userEmail, onLogout, onSignIn }) {
         </div>
       )}
       <Header page={page} setPage={setPage} cartCount={cartCount} userEmail={userEmail} onLogout={onLogout} onSignIn={onSignIn} />
-      {page === "home" && <Home setPage={setPage} addToCart={addToCart} openProduct={openProduct} />}
-      {page === "shop" && <Shop setPage={setPage} openProduct={openProduct} addToCart={addToCart} openCoa={openCoa} recentlyViewed={recentlyViewed} />}
+      {page === "home" && <Home setPage={setPage} addToCart={addToCart} openProduct={openProduct} openCoa={openCoa} openCategory={(id) => { setShopCat(id); setPage("shop"); }} />}
+      {page === "shop" && <Shop setPage={setPage} openProduct={openProduct} addToCart={addToCart} openCoa={openCoa} recentlyViewed={recentlyViewed} initialCategory={shopCat} />}
       {page === "product" && <ProductDetail productId={selectedProduct} setPage={setPage} addToCart={addToCart} openProduct={openProduct} recentlyViewed={recentlyViewed} />}
       {page === "coa" && <CertificateOfAnalysis productId={selectedProduct} setPage={setPage} openCoa={openCoa} />}
       {page === "cart" && <Cart cart={cart} setPage={setPage} updateQty={updateQty} removeItem={removeItem} addToCart={addToCart} />}
