@@ -514,6 +514,8 @@ function landingParams() {
 const ROUTABLE_PAGES = ["home","shop","product","cart","checkout","success","orders","about","calculator","coa","terms","privacy","shipping","faq","contact","batch","compare","ambassador","portal","owner","marketing","guide","review","account","status","apparel"];
 function routeFromLocation() {
   try {
+    // Review emails link to /review?review=<order>; older emails used /?review=<order>.
+    if (new URLSearchParams(window.location.search).get("review")) return { page: "review", productId: null };
     const parts = (window.location.pathname || "/").replace(/^\/+|\/+$/g, "").toLowerCase().split("/").filter(Boolean);
     if (parts[0] === "shop" && parts[1]) {
       const p = productBySlug(parts[1]);
@@ -4627,6 +4629,9 @@ function OrderRow({ o, first, onMarkPaid, onMarkUnpaid, onMarkShipped, onArchive
               {shipped && (
                 <>
                   <span style={{ fontSize: 11.5, color: "#9ec3ee", display: "inline-flex", alignItems: "center", gap: 5 }}><Truck size={13} /> Shipped</span>
+                  {o.review_requested_at
+                    ? <span style={{ fontSize: 11, color: "var(--muted)" }}>Review email sent {String(o.review_requested_at).slice(0, 10)}</span>
+                    : (o.shipped_at && o.email && <span style={{ fontSize: 11, color: "var(--muted)" }}>Review email goes out {new Date(new Date(String(o.shipped_at).replace(" ", "T") + "Z").getTime() + 7 * 86400000).toISOString().slice(0, 10)}</span>)}
                   {canMarkPaid && o.email && <button className="lp-btn" onClick={(e) => { e.stopPropagation(); onRequestReview(o.id); }} style={{ padding: "5px 10px", fontSize: 11 }}>Request review</button>}
                   {canMarkPaid && <button className="lp-btn" onClick={(e) => { e.stopPropagation(); onMarkPaid(o.id); }} style={{ fontSize: 10.5, padding: "5px 10px" }}>Back to paid</button>}
                 </>
@@ -6999,7 +7004,7 @@ function WriteReviewPage({ setPage }) {
   const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  // A shipped-order email links here with ?review=LP-XXXX prefilled.
+  // Review emails link here with ?review=LP-XXXX prefilled (/review?review=…).
   useEffect(() => {
     try {
       const r = new URLSearchParams(window.location.search).get("review");
@@ -7585,7 +7590,7 @@ function LuxuryPepsStore({ userEmail, onLogout, onSignIn }) {
       cart: "Cart", checkout: "Checkout", success: "Order Confirmed", orders: "My Orders", about: "Standards",
       calculator: "Concentration Calculator", coa: "Certificate of Analysis",
       terms: "Terms of Service", privacy: "Privacy Policy", shipping: "Shipping & Refunds",
-      faq: "FAQ", contact: "Contact", ambassador: "Affiliate Program", portal: "Affiliate Portal", owner: "Owner", batch: "Lot Lookup", compare: "Compare",
+      faq: "FAQ", contact: "Contact", ambassador: "Affiliate Program", portal: "Affiliate Portal", owner: "Owner", batch: "Lot Lookup", compare: "Compare", review: "Write a Review", account: "My Account", guide: "Research Guide",
     };
     const cur = selectedProduct ? PRODUCTS.find((x) => x.id === selectedProduct) : null;
     const suffix = (page === "product" && cur) ? cur.name : (page === "coa" && cur) ? `${cur.name} — Lab Report` : (titles[page] || "");
