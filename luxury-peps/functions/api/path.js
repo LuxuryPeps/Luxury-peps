@@ -20,7 +20,7 @@ const qtyDiscountPct = (q) => { for (const b of QTY_BREAKS) if (q >= b.min) retu
 const FREE_SHIP = 15000, FLAT_SHIP = 1200;
 // Bump when this file changes. Surfaced in owner Diagnostics so you can confirm
 // which version of the backend is actually deployed.
-const BACKEND_VERSION = "2026-12-20.8";
+const BACKEND_VERSION = "2026-12-20.9";
 // Owner notifications go here. Prefer the OWNER_EMAIL environment variable, but
 // fall back to the business address so a missing variable can never silently
 // swallow order, contact, application, payout, and review notifications.
@@ -1135,6 +1135,101 @@ export async function onRequest(context) {
       await db.run("insert into payout_requests (code, creator, amount_cents, method, details, status) values (?, ?, ?, ?, ?, 'pending')", code, amb.creator, amt, body.method || null, body.details || null);
       await sendEmail(env, { to: OWNER_EMAIL, subject: `Payout request — ${amb.creator} (${code}) — $${(amt / 100).toFixed(2)}`, html: `<div style="font-family:Arial,sans-serif;max-width:520px"><p><b>${esc(amb.creator)}</b> (${esc(code)}) requested a payout.</p><p><b>Amount:</b> $${(amt / 100).toFixed(2)}<br><b>Pay via:</b> ${esc(body.method)}<br><b>Details:</b> ${esc(body.details)}</p><p>Review and mark it paid in your owner portal.</p></div>` });
       return J({ ok: true });
+    }
+
+    // ---- CARD: Accept.js inline card form — public settings for the browser --
+    // The API Login ID and Public Client Key are designed to be public (Accept.js
+    // needs them in the browser). The Transaction Key never leaves the server.
+    if (path === "/api/anet/accept-config" && method === "GET") {
+      const on = !!(env.ANET_CLIENT_KEY && env.ANET_API_LOGIN_ID && env.ANET_TRANSACTION_KEY);
+      if (!on) return J({ enabled: false });
+      const isProd = (env.ANET_ENV || "sandbox").toLowerCase() === "production";
+      return J({ enabled: true, clientKey: env.ANET_CLIENT_KEY, apiLoginId: env.ANET_API_LOGIN_ID, env: isProd ? "production" : "sandbox" });
+    }
+
+    // ---- CARD: Accept.js inline card form — charge the one-time token -------
+    // The browser sends the card straight to Authorize.Net and gets back a
+    // single-use token (opaqueData). Only that token reaches this server; card
+    // numbers never do. Prices are recalculated here, never taken from the browser.
+    if (path === "/api/anet/charge" && method === "POST") {
+      if (!env.ANET_API_LOGIN_ID || !env.ANET_TRANSACTION_KEY) return J({ error: "Card payment isn't configured yet." }, 501);
+      const od = body.opaqueData || {};
+      const dataDescriptor = String(od.dataDescriptor || "");
+      const dataValue = String(od.dataValue || "");
+      if (dataDescriptor !== "COMMON.ACCEPT.INAPP.PAYMENT" || !dataValue || dataValue.length > 8192) return J({ error: "Card details didn't come through. Please try again." }, 400);
+      const code = body.code ? upper(body.code) : null;
+      let pct = 0;
+      let custPct; if (code) { const a = await db.first("select pct, discount_pct from ambassadors where code=? and active=1", code); pct = a ? a.pct : 0; custPct = a ? a.discount_pct : undefined; }
+      const promo = await loadPromo(db, body.promo);
+      const p = priceOrder(body.items, pct, promo, custPct);
+      if (!p.lines.length) return J({ error: "No valid items." }, 400);
+      const reference = newReference();
+      await db.run("insert into orders (reference, email, method, code, status, subtotal_cents, discount_cents, shipping_cents, total_cents, commission_cents, customer, certified, promo_code, promo_discount_cents) values (?, ?, 'card', ?, 'awaiting_payment', ?, ?, ?, ?, ?, ?, ?, ?, ?)", reference, body.email || null, code, p.subtotal, p.discount, p.shipping, p.total, p.commission, JSON.stringify(body.customer || {}), body.certifiedResearchUse ? 1 : 0, promo ? promo.code : null, p.promoDiscount);
+      if (promo) { try { await db.run("update promos set uses = uses + 1 where code=?", promo.code); } catch (_) {} }
+      for (const l of p.lines) {
+        await db.run("insert into order_items (order_ref, variant_id, product_id, name, qty, unit_price_cents, line_cents) values (?, ?, ?, ?, ?, ?, ?)", reference, l.variantId, l.productId, l.name, l.qty, l.unitCents, l.lineCents);
+      }
+      const isProd = (env.ANET_ENV || "sandbox").toLowerCase() === "production";
+      const apiUrl = isProd ? "https://api.authorize.net/xml/v1/request.api" : "https://apitest.authorize.net/xml/v1/request.api";
+      const clip = (v, n) => String(v || "").replace(/[<>"]/g, "").trim().slice(0, n);
+      const toAddr = (a) => {
+        const nm = clip(a && a.name, 100).split(/\s+/).filter(Boolean);
+        const first = nm.length > 1 ? nm.slice(0, -1).join(" ") : (nm[0] || "");
+        const last = nm.length > 1 ? nm[nm.length - 1] : "";
+        return { firstName: clip(first, 50), lastName: clip(last, 50), address: clip(a && a.address, 60), city: clip(a && a.city, 40), state: clip(a && a.state, 40), zip: clip(a && a.zip, 20), country: clip(a && a.country, 60) };
+      };
+      const ship = toAddr(body.customer || {});
+      const bill = body.billTo ? toAddr(body.billTo) : ship;
+      const txReq = {
+        createTransactionRequest: {
+          merchantAuthentication: { name: env.ANET_API_LOGIN_ID, transactionKey: env.ANET_TRANSACTION_KEY },
+          refId: reference.slice(0, 20),
+          transactionRequest: {
+            // Field order matters to Authorize.Net's JSON API.
+            transactionType: "authCaptureTransaction",
+            amount: (p.total / 100).toFixed(2),
+            payment: { opaqueData: { dataDescriptor, dataValue } },
+            order: { invoiceNumber: reference, description: "Luxury Peps order" },
+            customer: { email: clip(body.email, 255) },
+            billTo: bill,
+            shipTo: ship,
+            customerIP: /^\d{1,3}(\.\d{1,3}){3}$/.test(request.headers.get("cf-connecting-ip") || "") ? request.headers.get("cf-connecting-ip") : undefined, // IPv4 only
+          },
+        },
+      };
+      let data = null;
+      try {
+        const r = await fetch(apiUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(txReq) });
+        let text = await r.text();
+        const brace = text.indexOf("{");
+        if (brace > 0) text = text.slice(brace);
+        data = JSON.parse(text);
+      } catch (e) {
+        try { await db.run("insert into webhook_log (event_type, signature_ok, matched_order, note) values ('charge', 0, ?, ?)", reference, ("charge request failed: " + String((e && e.message) || e)).slice(0, 200)); } catch (_) {}
+        return J({ error: "We didn't get an answer from the card processor. Before trying again, check your email for an order confirmation, or contact us so you aren't charged twice." }, 502);
+      }
+      const tr = (data && data.transactionResponse) || {};
+      const rc = String(tr.responseCode || "");
+      const transId = String(tr.transId || "").replace(/[^0-9]/g, "");
+      const errText = (tr.errors && tr.errors[0] && tr.errors[0].errorText)
+        || (data && data.messages && data.messages.message && data.messages.message[0] && data.messages.message[0].text) || "";
+      if (rc === "1" && transId && transId !== "0") {
+        const claimed = await claimOrderAsPaid(db, reference, transId, env);
+        try { await db.run("insert into webhook_log (event_type, signature_ok, matched_order, note) values ('charge', 1, ?, ?)", reference, "approved inline, trans " + transId); } catch (_) {}
+        if (claimed) {
+          const order = await db.first("select * from orders where reference=?", reference);
+          if (order) { if (context.waitUntil) context.waitUntil(sendCardOrderEmails(env, db, order)); else await sendCardOrderEmails(env, db, order); }
+        }
+        return J({ ok: true, reference, transId });
+      }
+      if (rc === "4" && transId) {
+        // Held by the merchant's fraud filters: not declined, not captured yet.
+        try { await db.run("update orders set anet_trans_id=coalesce(anet_trans_id, ?) where reference=?", transId, reference); } catch (_) {}
+        try { await db.run("insert into webhook_log (event_type, signature_ok, matched_order, note) values ('charge', 1, ?, ?)", reference, "held for review, trans " + transId); } catch (_) {}
+        return J({ ok: true, held: true, reference, transId });
+      }
+      try { await db.run("insert into webhook_log (event_type, signature_ok, matched_order, note) values ('charge', 0, ?, ?)", reference, ("declined rc=" + rc + " " + errText).slice(0, 200)); } catch (_) {}
+      return J({ error: errText ? ("Card not approved: " + errText) : "Your card was not approved. Please check the details or try another card." }, 402);
     }
 
     // ---- CARD: Authorize.Net Accept Hosted — request a form token -------
